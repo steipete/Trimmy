@@ -59,7 +59,7 @@ Prompt gutters such as `$` and `#` are removed when separated from a command by 
 
 Low and Normal sensitivity preserve YAML block scalars and their required indentation. High sensitivity and manual **Paste Trimmed** still flatten on request.
 
-Command-name prefixes in prose, such as `javascript` and `NodeJS`, do not trigger command cleanup. Executable aliases such as `nodemon`, `envsubst`, and `fish_indent` remain recognized.
+Command-name prefixes in prose, such as `javascript`, `NodeJS`, `github`, `pipeline`, and `pythonic`, do not trigger command cleanup. Executable aliases such as `gitk`, `gitui`, `pipx`, `pipdeptree`, `pipenv`, `pip-compile`, `pip-sync`, `nodemon`, `envsubst`, and `fish_indent` remain recognized, as do numeric versions such as `pip3`, `python3.11`, and free-threaded `python3.14t`.
 
 ## Paste actions and permissions
 
@@ -69,7 +69,7 @@ These paste actions need macOS Accessibility permission. Trimmy prompts for it w
 
 ## Other cleanup actions
 
-Enable **Settings → General → Automatically reflow copied text** to join hard-wrapped prose and Markdown during Auto-Trim. It defaults off, respects app/site exclusions, and preserves headings, lists, paragraph breaks, and fenced code. Recognized source code and configuration are excluded. The manual **Paste Reflowed Text** action uses the same checks; optional removal of leading blank lines also defaults off. Recognized documents are reflowed before command cleanup so fenced examples stay intact. Closing fences require only trailing spaces or tabs, and numbered list markers require one to nine ASCII digits followed by a period or parenthesis and whitespace. Wrapped Markdown links are rejoined during text reflow, while inline code and parenthetical prose stay spaced. A separate action removes URL query parameters while retaining configured identity parameters such as YouTube video IDs, GitHub tabs, and Figma node IDs.
+Enable **Settings → General → Automatically reflow copied text** to join hard-wrapped prose and Markdown during Auto-Trim. It defaults off, respects app/site exclusions, and preserves headings, lists, paragraph breaks, and fenced code. Recognized source code and configuration are excluded. The manual **Paste Reflowed Text** action uses the same checks; optional removal of leading blank lines also defaults off. Recognized documents are reflowed before command cleanup so fenced examples stay intact. Closing fences require only trailing spaces or tabs, and numbered list markers require one to nine ASCII digits followed by a period or parenthesis and whitespace. Wrapped Markdown links are rejoined during text reflow, while inline code and parenthetical prose stay spaced. A separate action removes URL query parameters while retaining configured identity parameters such as YouTube video IDs, GitHub tabs, and Figma node IDs. Custom rules use the longest matching domain regardless of rule order; duplicate rules for that domain combine their parameter lists.
 
 Box-drawing gutters such as `│` and `┃` can also be removed from copied terminal output without stripping real shell pipes. Paths containing spaces are quoted for the shell only when the complete path exists on this computer. Relative paths resolve from Trimmy’s working directory (the invoking directory for the CLI), and a leading `~/` resolves from your home directory. Quoting preserves literal dollar signs, backticks, backslashes, and quotes, while keeping `~/` outside the quotes so the shell can expand it. Nonexistent paths and slash-containing prose remain unchanged. Command continuations accept LF, CRLF, and CR line endings.
 
@@ -90,6 +90,7 @@ See the [CLI reference](docs/cli.md) for file input, JSON output, all options, a
 ## How it works
 
 - A roughly 150 ms timer watches for pasteboard ownership changes, followed by an 80 ms grace period for promised clipboard data.
+- Cmd-C source attribution retains a short first-poll grace period for immediate app switches; later copies after a switch use the current app instead of a stale keypress.
 - Clipboard writes carry a `com.steipete.trimmy` marker so Trimmy does not process its own output.
 - Clipboard content stays local. Trimmy has no telemetry or account system; its network use is Sparkle's update check.
 

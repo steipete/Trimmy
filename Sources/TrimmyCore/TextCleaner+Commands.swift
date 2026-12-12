@@ -11,11 +11,24 @@ extension TextCleaner {
     private static let exactOnlyCommandPrefixes: Set<String> = [
         "go", "sh", "cat", "open", "make", "cd", "ls", "az",
         "java", "echo", "env", "export", "node", "fish", "brew", "bundle",
+        "git", "pip", "python",
     ]
 
     private static let commandAliases: Set<String> = [
         "envsubst", "fish_indent", "lsblk", "nodemon", "shuf",
+        "gitk", "gitui", "pipx", "pipenv", "pipdeptree", "pip-compile", "pip-sync",
     ]
+
+    private static let versionedCommandPrefixes: Set<String> = ["pip", "python"]
+
+    private static func isVersionedExecutable(_ token: String, prefix: String) -> Bool {
+        guard token.hasPrefix(prefix), token.count > prefix.count else { return false }
+        let version = token.dropFirst(prefix.count)
+        let suffix = prefix == "python" && version.hasSuffix("t") ? version.dropLast() : version
+        return suffix.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { component in
+            !component.isEmpty && component.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
+        }
+    }
 
     private static let proseSecondWords: Set<String> = [
         "a", "an", "the", "my", "your", "our", "their", "this", "that", "these", "those",
@@ -30,7 +43,11 @@ extension TextCleaner {
             if token == prefix {
                 return true
             }
-            return allowPrefix && self.commandAliases.contains(token) && token.hasPrefix(prefix)
+            guard allowPrefix, token.hasPrefix(prefix) else { return false }
+            if self.commandAliases.contains(token) {
+                return true
+            }
+            return self.versionedCommandPrefixes.contains(prefix) && self.isVersionedExecutable(token, prefix: prefix)
         }
         if allowPrefix {
             return token == prefix || token.hasPrefix(prefix)

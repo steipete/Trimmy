@@ -73,6 +73,76 @@ struct PromptBoundaryTests {
     }
 
     @Test(arguments: [
+        "github errors\nkeep happening",
+        "pipeline failed\nretry the job",
+        "pythonic style\nis preferred",
+    ])
+    func `normal aggressiveness keeps prose that only shares a longer command stem`(text: String) {
+        let normal = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: true)
+        let low = TrimConfig(aggressiveness: .low, preserveBlankLines: false, removeBoxDrawing: true)
+        #expect(self.cleaner.transform(text, config: normal).trimmed == text)
+        #expect(self.cleaner.transform(text, config: low).trimmed == text)
+    }
+
+    @Test(arguments: ["python٣", "pipⅣ"])
+    func `non ASCII versions remain ordinary words`(word: String) {
+        #expect(self.cleaner.stripPromptPrefixes("$ \(word) tutorial") == nil)
+    }
+
+    @Test(arguments: [
+        "pipx install black",
+        "pipenv install requests",
+        "pip-compile requirements.in",
+        "pip-sync requirements.txt",
+    ])
+    func `Python installer commands keep prompt and wrapped command cleanup`(command: String) {
+        #expect(self.cleaner.stripPromptPrefixes("$ " + command) == command)
+        let config = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: false)
+        let wrapped = command.split(separator: " ", maxSplits: 1).joined(separator: "\n")
+        #expect(self.cleaner.transformIfCommand(wrapped, config: config) == command)
+    }
+
+    @Test(arguments: ["gitui", "pipdeptree"])
+    func `bare executable aliases keep prompt cleanup`(command: String) {
+        #expect(self.cleaner.stripPromptPrefixes("$ " + command) == command)
+    }
+
+    @Test(arguments: ["git-sizer --verbose", "python3-config --includes"])
+    func `hyphenated executables with flags retain prompt and wrapped cleanup`(command: String) {
+        #expect(self.cleaner.stripPromptPrefixes("$ " + command) == command)
+        let config = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: false)
+        let wrapped = command.split(separator: " ", maxSplits: 1).joined(separator: "\n")
+        #expect(self.cleaner.transformIfCommand(wrapped, config: config) == command)
+    }
+
+    @Test(arguments: Aggressiveness.allCases)
+    func `does not strip a dollar prompt from a longer git pip or python word`(level: Aggressiveness) {
+        for text in ["$ github tutorial", "$ pipeline retry", "$ pythonic style"] {
+            #expect(self.cleaner.stripPromptPrefixes(text) == nil)
+            let config = TrimConfig(aggressiveness: level, preserveBlankLines: false, removeBoxDrawing: true)
+            #expect(self.cleaner.transform(text, config: config).trimmed == text)
+        }
+    }
+
+    @Test
+    func `still flattens an exact git pip or python command`() {
+        let config = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: false)
+        #expect(self.cleaner.transformIfCommand("git status\n--short", config: config) == "git status --short")
+        #expect(self.cleaner.transformIfCommand("pip install\n--upgrade", config: config) == "pip install --upgrade")
+        #expect(self.cleaner
+            .transformIfCommand("python script.py\n--help", config: config) == "python script.py --help")
+        #expect(self.cleaner.transformIfCommand("pip3 install\nrequests", config: config) == "pip3 install requests")
+        #expect(self.cleaner
+            .transformIfCommand("python3.11 script.py\nargument", config: config) == "python3.11 script.py argument")
+        #expect(self.cleaner
+            .transformIfCommand("python3.14t script.py\nargument", config: config) == "python3.14t script.py argument")
+        #expect(self.cleaner.stripPromptPrefixes("$ gitk") == "gitk")
+        #expect(self.cleaner.stripPromptPrefixes("$ pipx install black") == "pipx install black")
+        #expect(self.cleaner.stripPromptPrefixes("$ python3 --version") == "python3 --version")
+        #expect(self.cleaner.stripPromptPrefixes("$ pip install requests") == "pip install requests")
+    }
+
+    @Test(arguments: [
         ("$ git status", "git status"),
         ("$ gitk", "gitk"),
         ("$ GIT status", "GIT status"),
