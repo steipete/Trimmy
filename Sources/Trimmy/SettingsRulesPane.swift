@@ -27,6 +27,17 @@ struct RulesSettingsPane: View {
             }
 
             SettingsSection(
+                "Line prefixes",
+                subtitle: "Remove a prompt or marker from the start of copied lines, with the spaces after it.")
+            {
+                SettingsTextEditor(
+                    title: "Prefixes",
+                    subtitle: "One per line, such as λ or PS>. Removed only when a space or the line end follows.",
+                    text: self.$settings.linePrefixesToStrip,
+                    minHeight: 80)
+            }
+
+            SettingsSection(
                 "URL query parameters",
                 subtitle: "Control the menu action that removes tracking and other query parameters from copied links.")
             {

@@ -2,6 +2,7 @@
 
 ## 0.11.8 — Unreleased
 
+- Rules: add Line prefixes, a list of prompts or markers to remove from the start of copied lines before the other cleanup; a prefix is removed only when a space or the line end follows it. Thanks @gustavosmendes.
 - Command detection: preserve prose beginning with `github`, `pipeline`, or `pythonic`, while retaining exact commands, Python installer aliases, `gitk`, and numeric `pip`/`python` versions. Thanks @SebTardif (#78).
 - URL cleanup: prefer the longest matching custom domain and combine duplicate rules for that domain, so parent-domain ordering cannot discard a more specific link's identity parameters. Thanks @SebTardif (#75).
 - Clipboard: stop attributing later copies to a stale Cmd-C after switching apps, while preserving the short first-poll grace period for immediate app switches. Thanks @SebTardif (#73).

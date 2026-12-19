@@ -147,6 +147,27 @@ extension TextCleaner {
         return trimmed == text ? nil : trimmed
     }
 
+    // MARK: - User-defined line prefixes
+
+    /// Removes the longest matching prefix, plus the spaces after it, from the start of each line.
+    /// A prefix counts only when whitespace or the line end follows it, so `$` leaves `$HOME` alone.
+    public func stripLinePrefixes(_ text: String, prefixes: [String]) -> String? {
+        guard !prefixes.isEmpty else { return nil }
+        let longestFirst = prefixes.sorted { $0.count > $1.count }
+        var changed = false
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { line in
+            let indent = line.prefix { $0 == " " || $0 == "\t" }
+            let rest = line.dropFirst(indent.count)
+            let match = longestFirst.first { prefix in
+                rest.hasPrefix(prefix) && rest.dropFirst(prefix.count).first.map(\.isWhitespace) ?? true
+            }
+            guard let match else { return String(line) }
+            changed = true
+            return String(indent) + String(rest.dropFirst(match.count).drop(while: \.isWhitespace))
+        }
+        return changed ? lines.joined(separator: "\n") : nil
+    }
+
     // MARK: - Claude Code prompt stripping
 
     public func stripClaudeCodeDecoration(_ text: String, enabled: Bool) -> String? {

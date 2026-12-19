@@ -41,6 +41,10 @@ struct CommandDetector {
             aggressiveness: aggressiveness,
             preserveBlankLines: self.settings.preserveBlankLines,
             removeBoxDrawing: self.settings.removeBoxDrawing,
-            flattenClaudeCodePrompts: self.settings.flattenClaudeCodePrompts)
+            flattenClaudeCodePrompts: self.settings.flattenClaudeCodePrompts,
+            linePrefixes: self.settings.linePrefixesToStrip
+                .split(whereSeparator: \.isNewline)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty })
     }
 }

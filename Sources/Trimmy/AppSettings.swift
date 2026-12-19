@@ -14,6 +14,7 @@ public final class AppSettings: ObservableObject {
     @AppStorage("removeBoxDrawing") public var removeBoxDrawing: Bool = true
     @AppStorage("hideMenuBarIcon") var hideMenuBarIcon: Bool = false
     @AppStorage("flattenClaudeCodePrompts") public var flattenClaudeCodePrompts: Bool = true
+    @AppStorage("linePrefixesToStrip") public var linePrefixesToStrip: String = ""
     @AppStorage("showURLQueryParamStripOption") public var showURLQueryParamStripOption: Bool = true
     @AppStorage("urlQueryParamCustomRules") public var urlQueryParamCustomRules: String = URLQueryParamRules
         .defaultRulesText
