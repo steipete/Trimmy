@@ -5,19 +5,16 @@ public struct TrimConfig: Sendable {
     public var preserveBlankLines: Bool
     public var removeBoxDrawing: Bool
     public var flattenClaudeCodePrompts: Bool
-    public var linePrefixes: [String]
 
     public init(
         aggressiveness: Aggressiveness,
         preserveBlankLines: Bool,
         removeBoxDrawing: Bool,
-        flattenClaudeCodePrompts: Bool = true,
-        linePrefixes: [String] = [])
+        flattenClaudeCodePrompts: Bool = true)
     {
         self.aggressiveness = aggressiveness
         self.preserveBlankLines = preserveBlankLines
         self.removeBoxDrawing = removeBoxDrawing
         self.flattenClaudeCodePrompts = flattenClaudeCodePrompts
-        self.linePrefixes = linePrefixes
     }
 }

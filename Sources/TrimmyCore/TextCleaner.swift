@@ -29,17 +29,11 @@ public struct TextCleaner: Sendable {
         commandFlatteningEnabled: Bool,
         paragraphDedentEnabled: Bool) -> TrimResult
     {
+        if (aggressivenessOverride ?? config.aggressiveness) != .high, Self.containsYAMLBlockScalar(text) {
+            return TrimResult(original: text, trimmed: text, wasTransformed: false)
+        }
         var currentText = text
         var wasTransformed = false
-
-        if let stripped = self.stripLinePrefixes(currentText, prefixes: config.linePrefixes) {
-            currentText = stripped
-            wasTransformed = true
-        }
-
-        if (aggressivenessOverride ?? config.aggressiveness) != .high, Self.containsYAMLBlockScalar(currentText) {
-            return TrimResult(original: text, trimmed: currentText, wasTransformed: wasTransformed)
-        }
 
         if let cleaned = self.cleanBoxDrawingCharacters(currentText, enabled: config.removeBoxDrawing) {
             currentText = cleaned

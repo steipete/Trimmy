@@ -27,16 +27,4 @@ struct LinePrefixTests {
         #expect(self.cleaner.stripLinePrefixes("λ ls", prefixes: []) == nil)
         #expect(self.cleaner.stripLinePrefixes("ls", prefixes: ["λ"]) == nil)
     }
-
-    @Test
-    func `pipeline strips prefixes before other cleanup`() {
-        let config = TrimConfig(
-            aggressiveness: .normal,
-            preserveBlankLines: false,
-            removeBoxDrawing: true,
-            linePrefixes: ["PS>"])
-        let result = self.cleaner.transform("PS> Get-ChildItem", config: config)
-        #expect(result.wasTransformed)
-        #expect(result.trimmed == "Get-ChildItem")
-    }
 }

@@ -418,6 +418,35 @@ struct ClipboardMonitorTests {
         #expect(pasteboard.string(forType: .string) == expected)
     }
 
+    @Test(arguments: [
+        (
+            "λ The operative danger is the gradient between the source's coherence and the\n"
+                + "λ receiver's capacity. A prepared vessel metabolizes contact as gnosis.",
+            "The operative danger is the gradient between the source's coherence and the receiver's capacity. "
+                + "A prepared vessel metabolizes contact as gnosis."),
+        ("λ echo hi", "echo hi"),
+    ])
+    func `line prefixes are stripped on reflow and command paths`(input: String, expected: String) {
+        let settings = AppSettings()
+        settings.autoTrimEnabled = true
+        settings.generalAggressiveness = .none
+        settings.autoReflowTextEnabled = true
+        settings.linePrefixesToStrip = "λ"
+        defer {
+            settings.autoReflowTextEnabled = false
+            settings.linePrefixesToStrip = ""
+        }
+        let pasteboard = makeTestPasteboard()
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: pasteboard,
+            accessibilityPermission: StubAccessibilityPermission())
+        pasteboard.setString(input, forType: .string)
+
+        #expect(monitor.trimClipboardIfNeeded(force: false))
+        #expect(pasteboard.string(forType: .string) == expected)
+    }
+
     @Test
     func `hard wrapped prose is unchanged when auto reflow is disabled`() {
         let settings = AppSettings()

@@ -505,13 +505,20 @@ extension ClipboardMonitor {
         return nil
     }
 
-    private func transform(text: String, force: Bool, sourceContext: ClipboardSourceContext?) -> ClipboardVariants {
+    private func transform(
+        text original: String,
+        force: Bool,
+        sourceContext: ClipboardSourceContext?) -> ClipboardVariants
+    {
+        // User prefixes go first and only once, so reflow and command cleanup both see the stripped text.
+        let prefixStripped = self.detector.stripLinePrefixes(original)
+        let text = prefixStripped ?? original
         // Reflow the original document before command cleanup can alter fenced examples.
         if !force, self.settings.autoReflowTextEnabled, MarkdownReformatter.isLikelyReflowable(text) {
             let reflowed = MarkdownReformatter.reformat(
                 text,
                 trimLeadingBlankLines: self.settings.trimLeadingBlankLinesOnReflow)
-            return ClipboardVariants(original: text, trimmed: reflowed, wasTransformed: reflowed != text)
+            return ClipboardVariants(original: original, trimmed: reflowed, wasTransformed: reflowed != original)
         }
         let isTerminal = sourceContext?.isTerminal == true
         let useTerminalAggressiveness = isTerminal && self.settings.contextAwareTrimmingEnabled
@@ -542,7 +549,7 @@ extension ClipboardMonitor {
             aggressiveness: commandAggressiveness,
             aggressivenessOverride: overrideAggressiveness)
         var currentText = result.trimmed
-        var wasTransformed = result.wasTransformed
+        var wasTransformed = result.wasTransformed || prefixStripped != nil
 
         let preserveCodeIndentation = !force && self.settings.autoReflowTextEnabled
             && MarkdownReformatter.containsIndentedCode(currentText)
@@ -552,7 +559,7 @@ extension ClipboardMonitor {
         }
 
         return ClipboardVariants(
-            original: text,
+            original: original,
             trimmed: currentText,
             wasTransformed: wasTransformed)
     }

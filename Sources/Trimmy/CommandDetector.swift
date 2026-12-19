@@ -19,6 +19,14 @@ struct CommandDetector {
             paragraphDedentEnabled: false)
     }
 
+    func stripLinePrefixes(_ text: String) -> String? {
+        let prefixes = self.settings.linePrefixesToStrip
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return self.cleaner.stripLinePrefixes(text, prefixes: prefixes)
+    }
+
     func stripURLQueryParams(_ text: String) -> String? {
         let rules = self.settings.parsedURLQueryParamRules
         return self.cleaner.stripURLQueryParams(text) { host in
@@ -41,10 +49,6 @@ struct CommandDetector {
             aggressiveness: aggressiveness,
             preserveBlankLines: self.settings.preserveBlankLines,
             removeBoxDrawing: self.settings.removeBoxDrawing,
-            flattenClaudeCodePrompts: self.settings.flattenClaudeCodePrompts,
-            linePrefixes: self.settings.linePrefixesToStrip
-                .split(whereSeparator: \.isNewline)
-                .map { $0.trimmingCharacters(in: .whitespaces) }
-                .filter { !$0.isEmpty })
+            flattenClaudeCodePrompts: self.settings.flattenClaudeCodePrompts)
     }
 }
