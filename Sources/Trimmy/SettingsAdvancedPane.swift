@@ -29,7 +29,7 @@ struct AdvancedSettingsPane: View {
 
                     PreferenceToggleRow(
                         title: "Flatten Claude Code prompts",
-                        subtitle: "Remove ❯ and ─── decoration and join wrapped Claude Code prompts.",
+                        subtitle: "Remove ❯, ─── and omp's ╰─ decoration and join wrapped Claude Code prompts.",
                         binding: self.$settings.flattenClaudeCodePrompts)
                 }
             }
