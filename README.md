@@ -55,7 +55,7 @@ Separate exclusions with commas or newlines. A `#` starts a comment within one e
 | **Normal** | Handles typical multi-line commands with flags. This is the terminal default. |
 | **High** | Flattens most command-shaped text. **Paste Trimmed** always uses this level. |
 
-Prompt gutters such as `$` and `#` are removed when separated from a command by whitespace. Shell variable references such as `$HOME/bin/tool` and Markdown headings such as `# GitHub Actions` remain intact. Automatic trimming skips large clipboard blobs as a safety valve. Filesystem notes such as `/etc` are left alone. URL repair preserves same-line trailing prose and multiword prose lines, while still joining path, query, or fragment components copied as token-only continuation lines.
+Prompt gutters such as `$` and `#` are removed when separated from a command by whitespace. Shell variable references such as `$HOME/bin/tool` and Markdown headings such as `# GitHub Actions` remain intact. Command flattening considers up to four nonempty lines automatically and up to ten with **Paste Trimmed** or `--force`. Filesystem notes such as `/etc` are left alone. URL repair preserves same-line trailing prose and multiword prose lines, while still joining path, query, or fragment components copied as token-only continuation lines.
 
 With **Settings → Advanced → Flatten Claude Code prompts** enabled, Trimmy removes the omp editor marker `╰─` at the start of the first nonblank line when whitespace or the end of the line follows it. A bare marker becomes an empty string. Indented branches and longer box borders stay intact.
 
