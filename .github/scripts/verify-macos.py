@@ -50,15 +50,6 @@ with tempfile.TemporaryDirectory() as temp:
     def uuids(path):
         return set(re.findall(r'UUID: ([A-Fa-f0-9-]+) \(([^)]+)\)', subprocess.check_output(['dwarfdump', '--uuid', str(path)], text=True)))
     assert uuids(main) and uuids(main) == uuids(dwarf), 'dSYM UUID mismatch'
-if config['app'] == 'CodexBar':
-    env = dict(os.environ, CODEXBAR_RESOURCE_SMOKE='1')
-    result = subprocess.run([str(app / 'Contents/Helpers/CodexBarCLI')], env=env, text=True, capture_output=True, timeout=30)
-    assert result.returncode == 0 and 'CODEXBAR_RESOURCE_SMOKE_OK' in result.stdout, 'Bundled CLI resources failed'
-    # The upstream packager owns the release capabilities; ensure they survived signing.
-    entitlements = plistlib.loads(subprocess.check_output(['codesign', '-d', '--entitlements', ':-', str(app)], stderr=subprocess.DEVNULL))
-    assert entitlements['com.apple.developer.icloud-container-identifiers'] == ['iCloud.com.steipete.codexbar']
-    assert (app / 'Contents/embedded.provisionprofile').is_file()
-    assert (app / 'Contents/PlugIns/CodexBarWidget.appex').is_dir()
 assert os.environ.get('CI') == 'true', 'Launch verification is only for a fresh CI runner'
 with tempfile.TemporaryDirectory() as home:
     environment = dict(os.environ, HOME=home, CFFIXED_USER_HOME=home)
@@ -71,6 +62,9 @@ with tempfile.TemporaryDirectory() as home:
         'APP_STORE_CONNECT_API_KEY_P8',
     ]:
         environment.pop(name, None)
+    subprocess.run(
+        [sys.executable, 'Scripts/smoke_cli.py', str(app / 'Contents/Helpers/TrimmyCLI')],
+        env=environment, check=True, timeout=60)
     process = subprocess.Popen([str(main)], env=environment)
     try:
         time.sleep(8)
