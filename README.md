@@ -17,8 +17,6 @@ printf '%s\n' \
 # clipboard → printf '%s\n' 'Trimmy' 'is ready'
 ```
 
-Trimmy rewrites the copy once; your next paste is a single command.
-
 ## Install
 
 On an Apple silicon Mac running macOS 15 or later:
@@ -69,11 +67,15 @@ Command-name prefixes in prose, such as `javascript`, `NodeJS`, `github`, `pipel
 
 **Paste Trimmed** and **Paste Original** can be assigned global shortcuts. Clearing a shortcut keeps it unset after restarting Trimmy. Their menu previews name the target app and show what trimming removed before sending a paste keystroke. Manual pastes use the latest copy and temporarily replace the clipboard, then restore every available item and format unless another app has copied something newer.
 
-These paste actions need macOS Accessibility permission. Trimmy prompts for it when necessary and links to **System Settings → Privacy & Security → Accessibility**. Automatic clipboard rewriting still works without simulated paste access. If **Start at Login** cannot be changed, Settings shows the failure and recovery steps and restores the previous toggle. A failure at launch preserves your saved choice so it can be retried.
+These paste actions need macOS Accessibility permission. Use **Grant Accessibility** in the menu or Settings to request access. You can also open **System Settings → Privacy & Security → Accessibility**. Automatic clipboard rewriting still works without simulated paste access. If **Start at Login** cannot be changed, Settings shows the failure and recovery steps and restores the previous toggle. A failure at launch preserves your saved choice so it can be retried.
 
 ## Other cleanup actions
 
-Enable **Settings → General → Automatically reflow copied text** to join hard-wrapped prose and Markdown during Auto-Trim. It defaults off, respects app/site exclusions, and preserves headings, lists, paragraph breaks, and fenced code. Recognized source code and configuration are excluded. The manual **Paste Reflowed Text** action uses the same checks; optional removal of leading blank lines also defaults off. Recognized documents are reflowed before command cleanup so fenced examples stay intact. Closing fences require only trailing spaces or tabs, and numbered list markers require one to nine ASCII digits followed by a period or parenthesis and whitespace. Wrapped Markdown links are rejoined during text reflow, while inline code and parenthetical prose stay spaced. A separate action removes URL query parameters while retaining configured identity parameters such as YouTube video IDs, GitHub tabs, and Figma node IDs. Custom rules use the longest matching domain regardless of rule order; duplicate rules for that domain combine their parameter lists.
+**Settings → General → Automatically reflow copied text** joins hard-wrapped prose and Markdown. It defaults off and respects app and site exclusions. **Paste Reflowed Text** uses the same checks. Both preserve headings, lists, paragraph breaks and fenced code, and skip recognized source code and configuration. Leading blank lines stay unless you enable their removal.
+
+Reflow runs before command cleanup. A closing code fence allows only spaces or tabs after the marker. Numbered lists require one to nine ASCII digits, a period or closing parenthesis, then a space or tab. Reflow rejoins wrapped Markdown links and keeps spaces in inline code and parenthetical prose.
+
+**Paste without Query Params** keeps configured parameters such as YouTube video IDs, GitHub tabs and Figma node IDs. The longest matching domain wins. Duplicate rules for that domain combine their parameter lists.
 
 Box-drawing gutters such as `│` and `┃` can also be removed from copied terminal output without stripping real shell pipes. Paths containing spaces are quoted for the shell only when the complete path exists on this computer. Relative paths resolve from Trimmy’s working directory (the invoking directory for the CLI), and a leading `~/` resolves from your home directory. Quoting preserves literal dollar signs, backticks, backslashes, and quotes, while keeping `~/` outside the quotes so the shell can expand it. Nonexistent paths and slash-containing prose remain unchanged. Command continuations accept LF, CRLF, and CR line endings.
 
@@ -84,7 +86,7 @@ Box-drawing gutters such as `│` and `┃` can also be removed from copied term
 `TrimmyCLI` uses the same trimming engine without the menu-bar app. Run it from the source checkout:
 
 ```sh
-printf '%s\n' 'echo hello \' '  world' | swift run TrimmyCLI --trim --force
+printf '%s\n' 'echo hello \' '  world' | swift run --build-system native TrimmyCLI --trim --force
 ```
 
 The result is `echo hello world`. The packaged app can install `trimmy` from **Settings → Advanced**, and Linux binaries are attached to [GitHub Releases](https://github.com/steipete/Trimmy/releases/latest).
