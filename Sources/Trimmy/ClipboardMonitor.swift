@@ -256,8 +256,8 @@ final class ClipboardMonitor: ObservableObject {
         if self.settings.excludesAutoTrimApp(sourceContext: sourceContext) {
             sourceName = sourceContext.appName ?? sourceContext.bundleIdentifier ?? "this app"
         } else {
-            guard self.settings.hasAutoTrimSiteExclusions else { return false }
-            guard BrowserLocationProvider.supports(sourceContext) else { return false }
+            guard self.settings.hasAutoTrimSiteExclusions,
+                  BrowserLocationProvider.supports(sourceContext) else { return false }
             let host = self.browserLocationProvider.currentHost(for: sourceContext)
             if let host {
                 guard self.settings.excludesAutoTrimSite(host: host) else { return false }
@@ -559,15 +559,15 @@ extension ClipboardMonitor {
 
     private func currentURLQueryParamStrip() -> URLQueryParamStrip? {
         self.refreshCacheIfNeeded()
-        guard let text = self.clipboardText() ?? self.lastOriginalText else { return nil }
-        guard let stripped = self.detector.stripURLQueryParams(text) else { return nil }
+        guard let text = self.clipboardText() ?? self.lastOriginalText,
+              let stripped = self.detector.stripURLQueryParams(text) else { return nil }
         return URLQueryParamStrip(original: text, stripped: stripped)
     }
 
     private func currentMarkdownReformat() -> MarkdownReformat? {
         self.refreshCacheIfNeeded()
-        guard let text = self.clipboardText() ?? self.lastOriginalText else { return nil }
-        guard MarkdownReformatter.isLikelyReflowable(text) else { return nil }
+        guard let text = self.clipboardText() ?? self.lastOriginalText,
+              MarkdownReformatter.isLikelyReflowable(text) else { return nil }
         let reformatted = MarkdownReformatter.reformat(
             text,
             trimLeadingBlankLines: self.settings.trimLeadingBlankLinesOnReflow)

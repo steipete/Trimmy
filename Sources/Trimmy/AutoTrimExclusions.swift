@@ -12,10 +12,8 @@ struct BrowserLocationProvider: BrowserLocationProviding {
 
     func currentHost(for sourceContext: ClipboardSourceContext) -> String? {
         guard let bundleIdentifier = sourceContext.bundleIdentifier,
-              let script = Self.script(for: bundleIdentifier)
-        else { return nil }
-
-        guard let appleScript = NSAppleScript(source: script) else { return nil }
+              let script = Self.script(for: bundleIdentifier),
+              let appleScript = NSAppleScript(source: script) else { return nil }
         var error: NSDictionary?
         let rawURL = appleScript.executeAndReturnError(&error).stringValue
         guard error == nil, let rawURL else { return nil }

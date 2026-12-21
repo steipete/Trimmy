@@ -412,8 +412,7 @@ struct MarkdownReformatter {
         let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
         guard trimmed.first == "#" else { return false }
         let hashes = trimmed.prefix(while: { $0 == "#" })
-        guard hashes.count >= 1, hashes.count <= 6 else { return false }
-        guard hashes.endIndex < trimmed.endIndex else { return false }
+        guard hashes.count >= 1, hashes.count <= 6, hashes.endIndex < trimmed.endIndex else { return false }
         let next = trimmed[hashes.endIndex]
         return next == " " || next == "\t"
     }

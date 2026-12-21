@@ -6,9 +6,9 @@ lint_work=$(mktemp -d)
 trap 'rm -r "$lint_work"' EXIT
 mkdir -p "$lint_bin_dir"
 
-curl -fsSL https://github.com/nicklockwood/SwiftFormat/releases/download/0.63.0/swiftformat.zip \
+curl -fsSL https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat.zip \
   -o "$lint_work/swiftformat.zip"
-printf '%s  %s\n' 28c7802e11fa5ae113d903066439c6bb1be20a8ac1ad9709c42616a7e273fb0f \
+printf '%s  %s\n' 0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b \
   "$lint_work/swiftformat.zip" | shasum -a 256 -c -
 unzip -q "$lint_work/swiftformat.zip" -d "$lint_work/format"
 install -m 755 "$lint_work/format/swiftformat" "$lint_bin_dir/swiftformat"

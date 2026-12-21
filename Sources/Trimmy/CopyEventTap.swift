@@ -88,12 +88,10 @@ final class CopyEventTap {
             return
         }
 
-        guard type == .keyDown else { return }
-        guard event.flags.contains(.maskCommand) else { return }
+        guard type == .keyDown, event.flags.contains(.maskCommand) else { return }
 
         let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
-        guard keyCode == Int64(kVK_ANSI_C) else { return }
-        guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return }
+        guard keyCode == Int64(kVK_ANSI_C), event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return }
 
         CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue) { [weak self] in
             guard let self else { return }
