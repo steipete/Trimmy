@@ -48,6 +48,8 @@ The default sensitivity is Low in general apps and Normal in terminals. Use **Pa
 
 Trimmy uses separate sensitivity settings for general apps and terminals. It recognizes Terminal, iTerm, Ghostty, Warp, kitty, WezTerm, Hyper, Alacritty, and cmux, and you can exclude specific apps or browser sites from automatic trimming.
 
+Separate exclusions with commas or newlines. A `#` starts a comment within one entry. For example, `# Safari, Terminal` leaves Safari enabled and excludes Terminal.
+
 | Level | Behavior |
 | --- | --- |
 | **None** | Disables command flattening in general apps; optional text reflow still applies. |

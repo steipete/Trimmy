@@ -118,6 +118,13 @@ struct ClipboardMonitorTests {
     }
 
     @Test
+    func `commented exclusions stay disabled`() {
+        let patterns = "# Safari\nTerminal, Ghostty # personal\n # example.org\n#example.com"
+        #expect(AutoTrimExclusionMatcher.tokens(from: patterns) == ["Terminal", "Ghostty"])
+        #expect(!AutoTrimExclusionMatcher.matchesSite(host: "example.com", patterns: patterns))
+    }
+
+    @Test
     func `auto trim skips excluded app source`() {
         let settings = AppSettings()
         settings.autoTrimEnabled = true
@@ -148,12 +155,12 @@ struct ClipboardMonitorTests {
         #expect(monitor.lastSummary.contains("Auto-trim skipped"))
     }
 
-    @Test
-    func `app exclusion skips browser location lookup`() {
+    @Test(arguments: [true, false])
+    func `skips site lookup when app excluded or site commented`(appExcluded: Bool) {
         let settings = AppSettings()
         settings.autoTrimEnabled = true
-        settings.autoTrimExcludedApps = "Google Chrome"
-        settings.autoTrimExcludedSites = "example.com"
+        settings.autoTrimExcludedApps = appExcluded ? "Google Chrome" : ""
+        settings.autoTrimExcludedSites = appExcluded ? "example.com" : "#example.com"
         defer {
             settings.autoTrimExcludedApps = ""
             settings.autoTrimExcludedSites = ""
@@ -179,7 +186,7 @@ struct ClipboardMonitorTests {
             """,
             forType: .string)
 
-        #expect(monitor.trimClipboardIfNeeded(force: false, sourceContext: sourceContext) == false)
+        #expect(monitor.trimClipboardIfNeeded(force: false, sourceContext: sourceContext) == !appExcluded)
         #expect(browserLocationProvider.callCount == 0)
     }
 
