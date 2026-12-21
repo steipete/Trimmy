@@ -2,6 +2,24 @@
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <item>
+      <title>0.12.0</title>
+      <pubDate>Mon, 21 Dec 2026 18:11:08 +0000</pubDate>
+      <sparkle:version>41</sparkle:version>
+      <sparkle:shortVersionString>0.12.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;pre&gt;**Highlights:** Copy omp prompts without the `╰─` marker and keep prose intact. Sparkle 2.11.0 adds a security check that requires user interaction to open links in release notes.
+
+- Claude Code prompts: also strip the omp editor prompt `╰─` from copied terminal text, including an empty prompt line, while keeping box borders such as `╰────╯` and nested tree branches. Thanks @gustavosmendes (#79).
+- Command detection: preserve prose beginning with `github`, `pipeline`, or `pythonic`, while retaining exact commands, Python installer aliases, `gitk`, and numeric `pip`/`python` versions. Thanks @SebTardif (#78).
+- URL cleanup: prefer the longest matching custom domain and combine duplicate rules for that domain, so parent-domain ordering cannot discard a more specific link&amp;#x27;s identity parameters. Thanks @SebTardif (#75).
+- Clipboard: stop attributing later copies to a stale Cmd-C after switching apps, while preserving the short first-poll grace period for immediate app switches. Thanks @SebTardif (#73).
+- Auto-Trim: ignore exclusions that start with `#`, avoiding browser lookups when all site rules are commented out.
+- Update Sparkle to 2.11.0, the Linux CLI build to Swift 6.4.4, and SwiftFormat to 0.64.8.
+&lt;/pre&gt;</description>
+      <enclosure url="https://github.com/steipete/Trimmy/releases/download/v0.12.0/Trimmy-0.12.0.zip" length="2770413" type="application/octet-stream" sparkle:edSignature="2ZDpfPQAnnC62a0GibTBhgl9Y3yYM9tqWuTD4HzY2NMD2uHw64vk4GU2gvr/vKE8jRCATHt7wPPLhYoOjKGZDw==" />
+    </item>
+    <item>
       <title>0.11.7</title>
       <pubDate>Mon, 16 Nov 2026 07:23:25 +0000</pubDate>
       <sparkle:version>40</sparkle:version>
