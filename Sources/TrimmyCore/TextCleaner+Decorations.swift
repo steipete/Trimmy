@@ -152,9 +152,27 @@ extension TextCleaner {
     public func stripClaudeCodeDecoration(_ text: String, enabled: Bool) -> String? {
         guard enabled else { return nil }
 
-        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        var lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let first = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+        else { return nil }
+
+        // omp starts in column one. Indented markers are often branches in a copied tree.
+        var workingText = text
+        if lines[first].hasPrefix("╰─") {
+            let rest = lines[first].dropFirst(2)
+            if rest.first?.isWhitespace ?? true {
+                let prompt = rest.drop(while: \.isWhitespace)
+                if prompt.isEmpty {
+                    lines.removeSubrange(...first)
+                } else {
+                    lines[first] = prompt
+                }
+                workingText = lines.joined(separator: "\n")
+            }
+        }
+
         let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        guard !nonEmptyLines.isEmpty else { return nil }
+        guard !nonEmptyLines.isEmpty else { return workingText == text ? nil : workingText }
 
         let firstNonEmpty = nonEmptyLines[0].trimmingCharacters(in: .whitespaces)
 
@@ -195,14 +213,14 @@ extension TextCleaner {
 
         // E. Outer-quoted slash command: terminal wraps the command in quotes and escapes inner quotes
         //    e.g. "/ralph-loop:ralph-loop \"args here\"" → /ralph-loop:ralph-loop "args here"
-        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedText = workingText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedText.hasPrefix("\"/"), trimmedText.hasSuffix("\""), trimmedText.contains("\\\"") {
             let unquoted = String(trimmedText.dropFirst().dropLast())
             let unescaped = unquoted.replacingOccurrences(of: "\\\"", with: "\"")
             return unescaped == text ? nil : unescaped
         }
 
-        return nil
+        return workingText == text ? nil : workingText
     }
 
     private static let filesystemDirectoryNames: Set<String> = [

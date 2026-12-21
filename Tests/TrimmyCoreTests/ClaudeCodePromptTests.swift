@@ -177,6 +177,41 @@ struct ClaudeCodePromptTests {
         #expect(result == nil)
     }
 
+    // MARK: - omp editor prompt (╰─)
+
+    @Test
+    func `strips omp prompt prefix`() {
+        let result = self.cleaner.stripClaudeCodeDecoration("╰─ /goal keep working", enabled: true)
+        #expect(result == "/goal keep working")
+    }
+
+    @Test
+    func `strips empty omp prompt copied without trailing space`() {
+        #expect(self.cleaner.stripClaudeCodeDecoration("╰─", enabled: true)?.isEmpty == true)
+        #expect(self.cleaner.stripClaudeCodeDecoration("╰─\nexplain this file", enabled: true) == "explain this file")
+    }
+
+    @Test
+    func `keeps box borders and nested tree branches`() {
+        #expect(self.cleaner.stripClaudeCodeDecoration("╰──────────╯", enabled: true) == nil)
+        #expect(self.cleaner.stripClaudeCodeDecoration("├─ a\n│  ╰─ b\n└─ c", enabled: true) == nil)
+    }
+
+    @Test(arguments: ["    ╰─ child", "\t╰─ child", "\n  ╰─ nested", "╰─attached"])
+    func `preserves tree indentation and attached text`(_ text: String) {
+        let config = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: true)
+        let result = self.cleaner.transform(text, config: config)
+        #expect(result.trimmed == text)
+        #expect(!result.wasTransformed)
+    }
+
+    @Test
+    func `recognizes an omp prompt after blank lines`() {
+        #expect(self.cleaner.stripClaudeCodeDecoration("\n╰─ /goal keep working", enabled: true)
+            == "\n/goal keep working")
+        #expect(self.cleaner.stripClaudeCodeDecoration("╰─ /goal keep working", enabled: false) == nil)
+    }
+
     // MARK: - Setting respect
 
     @Test
