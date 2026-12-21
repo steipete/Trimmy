@@ -152,25 +152,25 @@ extension TextCleaner {
     public func stripClaudeCodeDecoration(_ text: String, enabled: Bool) -> String? {
         guard enabled else { return nil }
 
+        var lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let first = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+        else { return nil }
+
+        // omp starts in column one. Indented markers are often branches in a copied tree.
         var workingText = text
-        let rawLines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        if let firstLineIndex = rawLines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
-            let remainder = rawLines[firstLineIndex].drop { $0.isWhitespace }
-            let afterPrompt = remainder.dropFirst(2)
-            // omp's editor prompt is `╰─ `; a terminal copy of an empty prompt drops the trailing space.
-            if remainder.hasPrefix("\u{2570}\u{2500}"), afterPrompt.first.map(\.isWhitespace) ?? true {
-                var strippedLines = rawLines.map(String.init)
-                let promptText = String(afterPrompt.drop { $0.isWhitespace })
-                if promptText.isEmpty {
-                    strippedLines.removeSubrange(...firstLineIndex)
+        if lines[first].hasPrefix("╰─") {
+            let rest = lines[first].dropFirst(2)
+            if rest.first?.isWhitespace ?? true {
+                let prompt = rest.drop(while: \.isWhitespace)
+                if prompt.isEmpty {
+                    lines.removeSubrange(...first)
                 } else {
-                    strippedLines[firstLineIndex] = promptText
+                    lines[first] = prompt
                 }
-                workingText = strippedLines.joined(separator: "\n")
+                workingText = lines.joined(separator: "\n")
             }
         }
 
-        let lines = workingText.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         guard !nonEmptyLines.isEmpty else { return workingText == text ? nil : workingText }
 

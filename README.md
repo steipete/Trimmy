@@ -57,6 +57,8 @@ Trimmy uses separate sensitivity settings for general apps and terminals. It rec
 
 Prompt gutters such as `$` and `#` are removed when separated from a command by whitespace. Shell variable references such as `$HOME/bin/tool` and Markdown headings such as `# GitHub Actions` remain intact. Automatic trimming skips large clipboard blobs as a safety valve. Filesystem notes such as `/etc` are left alone. URL repair preserves same-line trailing prose and multiword prose lines, while still joining path, query, or fragment components copied as token-only continuation lines.
 
+With **Settings → Advanced → Flatten Claude Code prompts** enabled, Trimmy removes the omp editor marker `╰─` at the start of the first nonblank line when whitespace or the end of the line follows it. A bare marker becomes an empty string. Indented branches and longer box borders stay intact.
+
 Low and Normal sensitivity preserve YAML block scalars and their required indentation. High sensitivity and manual **Paste Trimmed** still flatten on request.
 
 Command-name prefixes in prose, such as `javascript`, `NodeJS`, `github`, `pipeline`, and `pythonic`, do not trigger command cleanup. Executable aliases such as `gitk`, `gitui`, `pipx`, `pipdeptree`, `pipenv`, `pip-compile`, `pip-sync`, `nodemon`, `envsubst`, and `fish_indent` remain recognized, as do numeric versions such as `pip3`, `python3.11`, and free-threaded `python3.14t`.

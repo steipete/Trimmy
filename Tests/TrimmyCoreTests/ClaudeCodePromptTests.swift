@@ -197,6 +197,21 @@ struct ClaudeCodePromptTests {
         #expect(self.cleaner.stripClaudeCodeDecoration("├─ a\n│  ╰─ b\n└─ c", enabled: true) == nil)
     }
 
+    @Test(arguments: ["    ╰─ child", "\t╰─ child", "\n  ╰─ nested", "╰─attached"])
+    func `preserves tree indentation and attached text`(_ text: String) {
+        let config = TrimConfig(aggressiveness: .normal, preserveBlankLines: false, removeBoxDrawing: true)
+        let result = self.cleaner.transform(text, config: config)
+        #expect(result.trimmed == text)
+        #expect(!result.wasTransformed)
+    }
+
+    @Test
+    func `recognizes an omp prompt after blank lines`() {
+        #expect(self.cleaner.stripClaudeCodeDecoration("\n╰─ /goal keep working", enabled: true)
+            == "\n/goal keep working")
+        #expect(self.cleaner.stripClaudeCodeDecoration("╰─ /goal keep working", enabled: false) == nil)
+    }
+
     // MARK: - Setting respect
 
     @Test
