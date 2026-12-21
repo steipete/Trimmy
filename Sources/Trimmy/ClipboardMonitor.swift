@@ -331,8 +331,7 @@ extension ClipboardMonitor {
     }
 
     func urlQueryParamStripPreviewSource() -> String? {
-        guard self.settings.showURLQueryParamStripOption else { return nil }
-        return self.currentURLQueryParamStrip()?.text
+        self.settings.showURLQueryParamStripOption ? self.currentURLQueryParamStrip()?.text : nil
     }
 
     func struckOriginalPreview() -> AttributedString {
@@ -356,7 +355,7 @@ extension ClipboardMonitor {
     }
 
     func markdownReformatPreviewSource() -> String? {
-        self.currentMarkdownReformat()?.text
+        self.settings.showMarkdownReformatOption ? self.currentMarkdownReformat()?.text : nil
     }
 }
 

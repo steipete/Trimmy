@@ -84,8 +84,11 @@ extension Notification.Name {
 enum SettingsTabRouter {
     private static var pending: SettingsTab?
 
-    static func request(_ tab: SettingsTab) {
+    static func open(_ tab: SettingsTab, using openSettings: OpenSettingsAction) {
         self.pending = tab
+        NSApp.activate(ignoringOtherApps: true)
+        openSettings()
+        NotificationCenter.default.post(name: .trimmySelectSettingsTab, object: tab)
     }
 
     static func consumePending() -> SettingsTab? {

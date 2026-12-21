@@ -12,38 +12,16 @@ public enum GeneralAggressiveness: String, CaseIterable, Identifiable, Codable, 
     }
 
     public var title: String {
-        switch self {
-        case .none:
-            "None (no command flattening)"
-        case .low:
-            Aggressiveness.low.title
-        case .normal:
-            Aggressiveness.normal.title
-        case .high:
-            Aggressiveness.high.title
-        }
+        self.coreAggressiveness?.title ?? "None (no command flattening)"
     }
 
     public var titleShort: String {
-        switch self {
-        case .none: "None"
-        case .low: Aggressiveness.low.titleShort
-        case .normal: Aggressiveness.normal.titleShort
-        case .high: Aggressiveness.high.titleShort
-        }
+        self.coreAggressiveness?.titleShort ?? "None"
     }
 
     public var blurb: String {
-        switch self {
-        case .none:
-            "Skip command flattening for non-terminal apps. Optional text reflow still applies."
-        case .low:
-            Aggressiveness.low.blurb
-        case .normal:
-            Aggressiveness.normal.blurb
-        case .high:
-            Aggressiveness.high.blurb
-        }
+        self.coreAggressiveness?.blurb
+            ?? "Skip command flattening for non-terminal apps. Optional text reflow still applies."
     }
 
     public var coreAggressiveness: Aggressiveness? {

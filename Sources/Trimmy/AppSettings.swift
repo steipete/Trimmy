@@ -21,8 +21,7 @@ public final class AppSettings: ObservableObject {
         didSet { self.refreshParsedURLQueryParamRules() }
     }
 
-    // Cached parse of urlQueryParamCustomRules. Recomputed only when the raw string changes, so the
-    // menu's per-render rule lookup doesn't re-split/-trim/-lowercase the text on every body re-render.
+    // Parse rules when edited, outside the menu render path.
     @Published public private(set) var parsedURLQueryParamRules: [URLQueryParamRule] = []
     @AppStorage("usePasteboardFallbacks") var usePasteboardFallbacks: Bool = false
     @AppStorage("showMarkdownReformatOption") var showMarkdownReformatOption: Bool = true
@@ -36,20 +35,18 @@ public final class AppSettings: ObservableObject {
     }
 
     @AppStorage("trimHotkeyEnabled") var pasteTrimmedHotkeyEnabled: Bool = true {
-        didSet { self.pasteTrimmedHotkeyEnabledChanged?(self.pasteTrimmedHotkeyEnabled) }
+        didSet { self.hotkeySettingsChanged?() }
     }
 
     @AppStorage("pasteOriginalHotkeyEnabled") var pasteOriginalHotkeyEnabled: Bool = false {
-        didSet { self.pasteOriginalHotkeyEnabledChanged?(self.pasteOriginalHotkeyEnabled) }
+        didSet { self.hotkeySettingsChanged?() }
     }
 
     @AppStorage("autoTrimHotkeyEnabled") var autoTrimHotkeyEnabled: Bool = false {
-        didSet { self.autoTrimHotkeyEnabledChanged?(self.autoTrimHotkeyEnabled) }
+        didSet { self.hotkeySettingsChanged?() }
     }
 
-    var pasteTrimmedHotkeyEnabledChanged: ((Bool) -> Void)?
-    var pasteOriginalHotkeyEnabledChanged: ((Bool) -> Void)?
-    var autoTrimHotkeyEnabledChanged: ((Bool) -> Void)?
+    var hotkeySettingsChanged: (() -> Void)?
 
     #if DEBUG
     @AppStorage("debugPaneEnabled") var debugPaneEnabled: Bool = false

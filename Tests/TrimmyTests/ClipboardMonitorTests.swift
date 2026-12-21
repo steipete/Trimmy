@@ -727,6 +727,25 @@ struct ClipboardMonitorTests {
     }
 
     @Test
+    func `manual reflow preview follows the menu setting`() {
+        let settings = AppSettings()
+        let saved = settings.showMarkdownReformatOption
+        defer { settings.showMarkdownReformatOption = saved }
+        let pasteboard = makeTestPasteboard()
+        pasteboard.setString("# Title\n- one\n- two", forType: .string)
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: pasteboard,
+            accessibilityPermission: StubAccessibilityPermission())
+
+        settings.showMarkdownReformatOption = true
+        #expect(monitor.markdownReformatPreviewSource() != nil)
+        settings.showMarkdownReformatOption = false
+        #expect(monitor.markdownReformatPreviewSource() == nil)
+        #expect(!monitor.pasteReformattedMarkdown())
+    }
+
+    @Test
     func `URL query param strip is hidden and inert when setting is disabled`() {
         let settings = AppSettings()
         settings.showURLQueryParamStripOption = false
