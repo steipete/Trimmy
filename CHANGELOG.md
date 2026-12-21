@@ -5,6 +5,7 @@
 - Command detection: preserve prose beginning with `github`, `pipeline`, or `pythonic`, while retaining exact commands, Python installer aliases, `gitk`, and numeric `pip`/`python` versions. Thanks @SebTardif (#78).
 - URL cleanup: prefer the longest matching custom domain and combine duplicate rules for that domain, so parent-domain ordering cannot discard a more specific link's identity parameters. Thanks @SebTardif (#75).
 - Clipboard: stop attributing later copies to a stale Cmd-C after switching apps, while preserving the short first-poll grace period for immediate app switches. Thanks @SebTardif (#73).
+- Update Sparkle to 2.11.0, the Linux CLI build to Swift 6.4.4, and SwiftFormat to 0.64.8.
 
 ## 0.11.7 — 2026-11-15
 

@@ -25,8 +25,8 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Install Swift 6.4.0
-        run: ./Scripts/install_swift_ci.sh 6.4.0
+      - name: Install Swift 6.4.4
+        run: ./Scripts/install_swift_ci.sh 6.4.4
 
       - name: Build TrimmyCLI (release)
         run: swift build --build-system native -c release --product TrimmyCLI --static-swift-stdlib
@@ -70,7 +70,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload workflow artifact (manual runs)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: payload-cli-linux
           path: |

@@ -17,9 +17,9 @@ extension TextCleaner {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.contains(where: \.isWhitespace) else { return nil }
         let lowered = trimmed.lowercased()
-        guard lowered.hasPrefix("http://") || lowered.hasPrefix("https://") else { return nil }
-        guard let components = URLComponents(string: trimmed) else { return nil }
-        guard let queryIndex = trimmed.firstIndex(of: "?") else { return nil }
+        guard lowered.hasPrefix("http://") || lowered.hasPrefix("https://"),
+              let components = URLComponents(string: trimmed),
+              let queryIndex = trimmed.firstIndex(of: "?") else { return nil }
         if let hashIndex = trimmed.firstIndex(of: "#"), hashIndex < queryIndex {
             return nil
         }
@@ -67,8 +67,7 @@ extension TextCleaner {
         let lowercased = trimmed.lowercased()
         let schemeCount = (lowercased.components(separatedBy: "https://").count - 1)
             + (lowercased.components(separatedBy: "http://").count - 1)
-        guard schemeCount == 1 else { return nil }
-        guard lowercased.hasPrefix("http://") || lowercased.hasPrefix("https://") else { return nil }
+        guard schemeCount == 1, lowercased.hasPrefix("http://") || lowercased.hasPrefix("https://") else { return nil }
 
         let pieces = trimmed.split(whereSeparator: \.isWhitespace).map(String.init)
         guard pieces.count >= 2, Self.piecesAreOneWrappedURL(pieces, text: trimmed) else { return nil }
