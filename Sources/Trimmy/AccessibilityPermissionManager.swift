@@ -8,15 +8,7 @@ protocol AccessibilityPermissionChecking: AnyObject {
 }
 
 @MainActor
-protocol AccessibilityPermissionHandling: AccessibilityPermissionChecking, ObservableObject {
-    func requestPermissionPrompt()
-    func openSystemSettings()
-    func refresh()
-}
-
-/// Minimal helper for querying and requesting Accessibility permission.
-@MainActor
-final class AccessibilityPermissionManager: AccessibilityPermissionHandling {
+final class AccessibilityPermissionManager: AccessibilityPermissionChecking, ObservableObject {
     @Published private(set) var isTrusted: Bool
 
     private var pollTask: Task<Void, Never>?
@@ -32,7 +24,7 @@ final class AccessibilityPermissionManager: AccessibilityPermissionHandling {
         self.pollTask?.cancel()
     }
 
-    func refresh() {
+    private func refresh() {
         let trusted = AXIsProcessTrusted()
         if trusted != self.isTrusted {
             self.isTrusted = trusted
@@ -60,7 +52,6 @@ final class AccessibilityPermissionManager: AccessibilityPermissionHandling {
     // MARK: - Private
 
     private func startPolling() {
-        self.pollTask?.cancel()
         let interval = self.pollInterval
         self.pollTask = Task { [weak self] in
             while !Task.isCancelled {

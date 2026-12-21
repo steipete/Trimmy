@@ -91,7 +91,9 @@ struct ClipboardMonitorTests {
             pasteboard: pasteboard,
             accessibilityPermission: StubAccessibilityPermission())
         pasteboard.setString("single line", forType: .string)
-        #expect(monitor.trimmedClipboardText(force: true) == "single line")
+        #expect(monitor.trimClipboardIfNeeded(force: true))
+        #expect(pasteboard.string(forType: .string) == "single line")
+        #expect(monitor.lastSummary == "single line")
     }
 
     @Test
@@ -136,7 +138,6 @@ struct ClipboardMonitorTests {
             pasteboard: pasteboard,
             accessibilityPermission: StubAccessibilityPermission())
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.openai.chat",
             appName: "ChatGPT",
@@ -173,7 +174,6 @@ struct ClipboardMonitorTests {
             accessibilityPermission: StubAccessibilityPermission(),
             browserLocationProvider: browserLocationProvider)
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.google.Chrome",
             appName: "Google Chrome",
@@ -202,7 +202,6 @@ struct ClipboardMonitorTests {
             pasteboard: pasteboard,
             accessibilityPermission: StubAccessibilityPermission())
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.openai.chat",
             appName: "ChatGPT",
@@ -235,7 +234,6 @@ struct ClipboardMonitorTests {
             pasteAction: { pasteTriggered = true },
             accessibilityPermission: StubAccessibilityPermission())
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.openai.chat",
             appName: "ChatGPT",
@@ -275,7 +273,6 @@ struct ClipboardMonitorTests {
             accessibilityPermission: StubAccessibilityPermission(),
             browserLocationProvider: StubBrowserLocationProvider(host: "chat.grok.com"))
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.google.Chrome",
             appName: "Google Chrome",
@@ -308,7 +305,6 @@ struct ClipboardMonitorTests {
             accessibilityPermission: StubAccessibilityPermission(),
             browserLocationProvider: browserLocationProvider)
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.google.Chrome",
             appName: "Google Chrome",
@@ -341,7 +337,6 @@ struct ClipboardMonitorTests {
             accessibilityPermission: StubAccessibilityPermission(),
             browserLocationProvider: browserLocationProvider)
         let sourceContext = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.apple.TextEdit",
             appName: "TextEdit",
@@ -579,7 +574,6 @@ struct ClipboardMonitorTests {
         #expect(!monitor.trimClipboardIfNeeded(force: false))
         settings.autoTrimEnabled = true
         let context = ClipboardSourceContext(
-            timestamp: Date(),
             capture: .eventTap,
             bundleIdentifier: "com.example.reflow-test",
             appName: "Reflow Test",

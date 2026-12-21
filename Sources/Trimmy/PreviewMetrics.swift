@@ -11,23 +11,15 @@ enum PreviewMetrics {
             .replacingOccurrences(of: "\t", with: "⇥ ")
     }
 
-    /// Map a source string to a visible-whitespace string while carrying per-character flags.
-    /// Each source character expands to exactly one visible character so indices stay aligned.
-    static func mapToVisibleWhitespace(_ text: String, removed: [Bool]) -> (String, [Bool]) {
-        precondition(text.count == removed.count, "removed flags must match character count")
-        var mapped = ""
-        var mappedRemoved: [Bool] = []
-        for (ch, flag) in zip(text, removed) {
-            let out: Character = switch ch {
+    static func visibleWhitespace(_ text: String) -> String {
+        String(text.map { character in
+            switch character {
             case " ": "·"
             case "\t": "⇥"
             case "\n": "⏎"
-            default: ch
+            default: character
             }
-            mapped.append(out)
-            mappedRemoved.append(flag)
-        }
-        return (mapped, mappedRemoved)
+        })
     }
 
     private static func formattedChars(_ count: Int) -> String {

@@ -30,12 +30,6 @@ struct CommandDetector {
         self.cleaner.dedentParagraphIndent(text)
     }
 
-    nonisolated static func stripBoxDrawingCharacters(in text: String) -> String? {
-        TextCleaner.stripBoxDrawingCharacters(in: text)
-    }
-
-    // MARK: - Helpers
-
     private func config(aggressiveness: Aggressiveness) -> TrimConfig {
         TrimConfig(
             aggressiveness: aggressiveness,

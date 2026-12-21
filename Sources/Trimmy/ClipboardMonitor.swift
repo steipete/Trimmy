@@ -86,16 +86,8 @@ final class ClipboardMonitor: ObservableObject {
     }
 
     @discardableResult
-    func trimClipboardIfNeeded(force: Bool = false) -> Bool {
-        self.trimClipboardIfNeeded(force: force, sourceContext: nil)
-    }
-
-    @discardableResult
-    func trimClipboardIfNeeded(force: Bool = false, sourceContext: ClipboardSourceContext?) -> Bool {
-        let changeCount = self.pasteboard.changeCount
-        self.lastSeenChangeCount = changeCount
-        self.logTrimCheck(changeCount: changeCount, force: force)
-
+    func trimClipboardIfNeeded(force: Bool = false, sourceContext: ClipboardSourceContext? = nil) -> Bool {
+        self.lastSeenChangeCount = self.pasteboard.changeCount
         guard self.settings.autoTrimEnabled || force else {
             self.logTrimSkip(reason: "autoTrimDisabled", force: force)
             return false
@@ -106,11 +98,9 @@ final class ClipboardMonitor: ObservableObject {
             return false
         }
 
-        guard let variants = self.makeVariants(force: force, ignoreMarker: force, sourceContext: sourceContext) else {
-            self.logTrimSkip(reason: "noVariants", force: force)
-            // For forced/manual trims, still surface the current clipboard text in “Last” even when
-            // nothing was transformed, so the menu reflects what the user tried to trim.
-            if force, let raw = self.readTextFromPasteboard(ignoreMarker: true) {
+        guard let variants = self.makeVariants(force: force, sourceContext: sourceContext) else {
+            // Promised data may become available on a second read.
+            if force, let raw = self.clipboardText() {
                 self.updateSummary(with: raw)
                 return true
             }
@@ -119,27 +109,22 @@ final class ClipboardMonitor: ObservableObject {
 
         self.writeTrimmed(variants.trimmed)
         self.updateSummary(with: variants.trimmed)
-        self.logTrimApplied(
-            original: variants.original,
-            trimmed: variants.trimmed,
-            force: force,
-            transformed: variants.wasTransformed,
-            sourceContext: sourceContext)
+        Telemetry.clipboard.debug(
+            """
+            Trim applied transformed=\(variants.wasTransformed, privacy: .public) \
+            force=\(force, privacy: .public) \
+            lengths=\(variants.original.count, privacy: .public)->\(variants.trimmed.count, privacy: .public).
+            """)
         self.registerTrimEvent()
         return true
     }
 
     private func tick() {
         self.sourceTracker.updateIfNeeded()
-        let current = self.pasteboard.changeCount
-        guard current != self.lastSeenChangeCount else { return }
+        let observed = self.pasteboard.changeCount
+        guard observed != self.lastSeenChangeCount else { return }
 
-        self.logPasteboardChange(changeCount: current)
-
-        let observed = current
         let sourceContext = self.sourceTracker.recordObservedChangeCount(observed)
-        Telemetry.clipboard.debug(
-            "Observed changeCount=\(observed, privacy: .public) src=\(sourceContext.debugLabel, privacy: .public).")
         Telemetry.clipboard.debug(
             """
             Clipboard observed src=\(sourceContext.debugLabel, privacy: .public) \
@@ -150,20 +135,18 @@ final class ClipboardMonitor: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + self.graceDelay) { [weak self] in
             guard let self else { return }
             guard observed == self.pasteboard.changeCount else {
-                self.sourceTracker.discardObservedChangeCount(observed)
                 Telemetry.clipboard.debug(
                     "Skipping observed changeCount=\(observed, privacy: .public) (changed again).")
                 return
             }
-            let ctx = self.sourceTracker.consumeContext(forObservedChangeCount: observed)
-            _ = self.trimClipboardIfNeeded(force: false, sourceContext: ctx)
+            self.trimClipboardIfNeeded(sourceContext: sourceContext)
             self.lastSeenChangeCount = self.pasteboard.changeCount
         }
     }
 
     private func readTextFromPasteboard(ignoreMarker: Bool = false) -> String? {
         if !ignoreMarker, self.pasteboard.types?.contains(self.trimmyMarker) == true {
-            self.logPasteboardReadSkipped(reason: "trimmyMarker")
+            Telemetry.clipboard.debug("Pasteboard read skipped due to Trimmy marker.")
             return nil
         }
 
@@ -208,14 +191,6 @@ final class ClipboardMonitor: ObservableObject {
     private func updateSummary(with text: String) {
         let singleLine = text.replacingOccurrences(of: "\n", with: " ")
         self.lastSummary = ClipboardMonitor.ellipsize(singleLine, limit: 90)
-    }
-
-    func trimmedClipboardText(force: Bool = false) -> String? {
-        guard let variants = self.makeVariants(force: force, ignoreMarker: force) else { return nil }
-        if !force, !variants.wasTransformed {
-            return nil
-        }
-        return variants.trimmed
     }
 
     static func ellipsize(_ text: String, limit: Int) -> String {
@@ -273,79 +248,40 @@ final class ClipboardMonitor: ObservableObject {
         return true
     }
 
-    private func logPasteboardChange(changeCount: Int) {
-        let types = self.pasteboard.types?.map(\.rawValue).joined(separator: ", ") ?? "none"
-        Telemetry.clipboard.debug(
-            """
-            Pasteboard changeCount=\(changeCount, privacy: .public) \
-            types=\(types, privacy: .public)
-            """)
-    }
-
     private func logPasteboardRead(type: NSPasteboard.PasteboardType) {
         Telemetry.clipboard.debug("Pasteboard read type=\(type.rawValue, privacy: .public)")
-    }
-
-    private func logPasteboardReadSkipped(reason: String) {
-        Telemetry.clipboard.debug("Pasteboard read skipped reason=\(reason, privacy: .public)")
-    }
-
-    private func logTrimCheck(changeCount: Int, force: Bool) {
-        Telemetry.clipboard.debug(
-            """
-            Trim check changeCount=\(changeCount, privacy: .public) \
-            autoTrimEnabled=\(self.settings.autoTrimEnabled, privacy: .public) \
-            force=\(force, privacy: .public)
-            """)
     }
 
     private func logTrimSkip(reason: String, force: Bool) {
         Telemetry.clipboard.debug(
             "Trim skipped reason=\(reason, privacy: .public) force=\(force, privacy: .public)")
     }
-
-    private func logTrimApplied(
-        original: String,
-        trimmed: String,
-        force: Bool,
-        transformed: Bool,
-        sourceContext: ClipboardSourceContext?)
-    {
-        let originalCount = original.count
-        let trimmedCount = trimmed.count
-        if let sourceContext {
-            Telemetry.clipboard.debug(
-                """
-                Trim applied src=\(sourceContext.debugLabel, privacy: .public) \
-                terminal=\(sourceContext.isTerminal, privacy: .public) \
-                transformed=\(transformed, privacy: .public) \
-                force=\(force, privacy: .public) \
-                lengths=\(originalCount, privacy: .public)->\(trimmedCount, privacy: .public).
-                """)
-        } else {
-            Telemetry.clipboard.debug(
-                """
-                Trim applied src=unknown transformed=\(transformed, privacy: .public) \
-                force=\(force, privacy: .public) \
-                lengths=\(originalCount, privacy: .public)->\(trimmedCount, privacy: .public)
-                """)
-        }
-    }
 }
 
 // MARK: - On-demand pasting
 
 extension ClipboardMonitor {
-    private static let accessibilityPermissionMessage = "Enable Accessibility to let Trimmy paste (System Settings "
-        + "→ Privacy & Security → Accessibility)."
+    private func canPaste() -> Bool {
+        guard self.accessibilityPermission.isTrusted else {
+            self.lastSummary = "Enable Accessibility to let Trimmy paste (System Settings "
+                + "→ Privacy & Security → Accessibility)."
+            return false
+        }
+        return true
+    }
+
+    private func pastePreservingOriginal(_ original: String, text: String) -> Bool {
+        self.lastOriginalText = original
+        self.lastTrimmedText = nil
+        self.updateSummary(with: text)
+        self.performPaste(with: text)
+        return true
+    }
 
     @discardableResult
     func pasteTrimmed() -> Bool {
-        guard self.accessibilityPermission.isTrusted else {
-            self.lastSummary = Self.accessibilityPermissionMessage
-            return false
-        }
-        guard let variants = self.cachedOrCurrentVariantsForPaste(force: true) else {
+        guard self.canPaste() else { return false }
+        guard let variants = self.cachedOrCurrentVariantsForPaste() else {
             self.lastSummary = "Nothing to paste."
             return false
         }
@@ -357,20 +293,13 @@ extension ClipboardMonitor {
 
     @discardableResult
     func pasteOriginal() -> Bool {
-        guard self.accessibilityPermission.isTrusted else {
-            self.lastSummary = Self.accessibilityPermissionMessage
-            return false
-        }
+        guard self.canPaste() else { return false }
         self.refreshCacheIfNeeded()
         guard let original = self.lastOriginalText ?? self.clipboardText() else {
             self.lastSummary = "Nothing to paste."
             return false
         }
-        self.lastOriginalText = original
-        self.lastTrimmedText = nil
-        self.updateSummary(with: original)
-        self.performPaste(with: original)
-        return true
+        return self.pastePreservingOriginal(original, text: original)
     }
 
     @discardableResult
@@ -379,19 +308,12 @@ extension ClipboardMonitor {
             self.lastSummary = "Text reflow disabled."
             return false
         }
-        guard self.accessibilityPermission.isTrusted else {
-            self.lastSummary = Self.accessibilityPermissionMessage
-            return false
-        }
+        guard self.canPaste() else { return false }
         guard let reformat = self.currentMarkdownReformat() else {
             self.lastSummary = "No text to reflow."
             return false
         }
-        self.lastOriginalText = reformat.original
-        self.lastTrimmedText = nil
-        self.updateSummary(with: reformat.reformatted)
-        self.performPaste(with: reformat.reformatted)
-        return true
+        return self.pastePreservingOriginal(reformat.original, text: reformat.text)
     }
 
     @discardableResult
@@ -400,24 +322,17 @@ extension ClipboardMonitor {
             self.lastSummary = "URL strip option disabled."
             return false
         }
-        guard self.accessibilityPermission.isTrusted else {
-            self.lastSummary = Self.accessibilityPermissionMessage
-            return false
-        }
+        guard self.canPaste() else { return false }
         guard let stripped = self.currentURLQueryParamStrip() else {
             self.lastSummary = "No query params to strip."
             return false
         }
-        self.lastOriginalText = stripped.original
-        self.lastTrimmedText = nil
-        self.updateSummary(with: stripped.stripped)
-        self.performPaste(with: stripped.stripped)
-        return true
+        return self.pastePreservingOriginal(stripped.original, text: stripped.text)
     }
 
     func urlQueryParamStripPreviewSource() -> String? {
         guard self.settings.showURLQueryParamStripOption else { return nil }
-        return self.currentURLQueryParamStrip()?.stripped
+        return self.currentURLQueryParamStrip()?.text
     }
 
     func struckOriginalPreview() -> AttributedString {
@@ -429,13 +344,7 @@ extension ClipboardMonitor {
     }
 
     func trimmedPreviewText() -> String {
-        if let trimmed = self.lastTrimmedText {
-            return PreviewMetrics.displayString(trimmed)
-        }
-        if !self.lastSummary.isEmpty {
-            return PreviewMetrics.displayString(self.lastSummary)
-        }
-        return "No trimmed text yet"
+        self.trimmedPreviewSource().map(PreviewMetrics.displayString) ?? "No trimmed text yet"
     }
 
     func trimmedPreviewSource() -> String? {
@@ -447,46 +356,37 @@ extension ClipboardMonitor {
     }
 
     func markdownReformatPreviewSource() -> String? {
-        self.currentMarkdownReformat()?.reformatted
+        self.currentMarkdownReformat()?.text
     }
 }
 
 // MARK: - Helpers
 
 extension ClipboardMonitor {
-    fileprivate struct URLQueryParamStrip {
+    private struct PasteContent {
         let original: String
-        let stripped: String
+        let text: String
     }
 
-    fileprivate struct ClipboardVariants {
+    private struct ClipboardVariants {
         let original: String
         let trimmed: String
         let wasTransformed: Bool
     }
 
-    fileprivate struct MarkdownReformat {
-        let original: String
-        let reformatted: String
-    }
-
-    private func cachedOrCurrentVariantsForPaste(force: Bool) -> ClipboardVariants? {
+    private func cachedOrCurrentVariantsForPaste() -> ClipboardVariants? {
         self.refreshCacheIfNeeded()
         if let cachedOriginal = self.lastOriginalText {
-            let variants = self.transform(text: cachedOriginal, force: force, sourceContext: nil)
+            let variants = self.transform(text: cachedOriginal, force: true, sourceContext: nil)
             self.cache(original: cachedOriginal, trimmed: variants.trimmed)
             return variants
         }
 
-        return self.makeVariants(force: force, ignoreMarker: true)
+        return self.makeVariants(force: true, sourceContext: nil)
     }
 
-    private func makeVariants(
-        force: Bool,
-        ignoreMarker: Bool,
-        sourceContext: ClipboardSourceContext? = nil) -> ClipboardVariants?
-    {
-        guard let text = self.readTextFromPasteboard(ignoreMarker: ignoreMarker || force) else {
+    private func makeVariants(force: Bool, sourceContext: ClipboardSourceContext?) -> ClipboardVariants? {
+        guard let text = self.readTextFromPasteboard(ignoreMarker: force) else {
             self.refreshCacheIfNeeded()
             self.logTrimSkip(reason: "emptyClipboard", force: force)
             return nil
@@ -495,12 +395,7 @@ extension ClipboardMonitor {
         let variants = self.transform(text: text, force: force, sourceContext: sourceContext)
         self.cache(original: variants.original, trimmed: variants.trimmed)
 
-        if force {
-            return variants
-        }
-        if variants.wasTransformed {
-            return variants
-        }
+        if force || variants.wasTransformed { return variants }
         self.logTrimSkip(reason: "noTransform", force: force)
         return nil
     }
@@ -520,22 +415,8 @@ extension ClipboardMonitor {
             : self.settings.generalAggressiveness.coreAggressiveness
         let overrideAggressiveness: Aggressiveness? = force ? .high : nil
         let commandAggressiveness = overrideAggressiveness ?? baseAggressiveness
-        if let sourceContext {
-            Telemetry.clipboard.debug(
-                """
-                Transform start src=\(sourceContext.debugLabel, privacy: .public) \
-                terminal=\(sourceContext.isTerminal, privacy: .public) \
-                len=\(text.count, privacy: .public).
-                """)
-        }
-
-        if useTerminalAggressiveness, let sourceContext {
-            Telemetry.clipboard.debug(
-                """
-                Using terminal aggressiveness=\(self.settings.terminalAggressiveness.titleShort, privacy: .public) \
-                src=\(sourceContext.debugLabel, privacy: .public).
-                """)
-        }
+        Telemetry.clipboard.debug(
+            "Command sensitivity=\(commandAggressiveness?.titleShort ?? "None", privacy: .public)")
 
         let result = self.detector.transform(
             text,
@@ -557,21 +438,21 @@ extension ClipboardMonitor {
             wasTransformed: wasTransformed)
     }
 
-    private func currentURLQueryParamStrip() -> URLQueryParamStrip? {
+    private func currentURLQueryParamStrip() -> PasteContent? {
         self.refreshCacheIfNeeded()
         guard let text = self.clipboardText() ?? self.lastOriginalText,
               let stripped = self.detector.stripURLQueryParams(text) else { return nil }
-        return URLQueryParamStrip(original: text, stripped: stripped)
+        return PasteContent(original: text, text: stripped)
     }
 
-    private func currentMarkdownReformat() -> MarkdownReformat? {
+    private func currentMarkdownReformat() -> PasteContent? {
         self.refreshCacheIfNeeded()
         guard let text = self.clipboardText() ?? self.lastOriginalText,
               MarkdownReformatter.isLikelyReflowable(text) else { return nil }
         let reformatted = MarkdownReformatter.reformat(
             text,
             trimLeadingBlankLines: self.settings.trimLeadingBlankLinesOnReflow)
-        return MarkdownReformat(original: text, reformatted: reformatted)
+        return PasteContent(original: text, text: reformatted)
     }
 
     private func cache(original: String?, trimmed: String?) {
