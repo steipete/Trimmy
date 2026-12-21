@@ -2,52 +2,48 @@ import Foundation
 import TrimmyCore
 
 struct MarkdownReformatter {
-    private struct Analysis {
-        let headingCount: Int
-        let listCount: Int
-    }
-
     private struct FenceState {
         let character: Character
         let count: Int
     }
 
-    private struct ListMatch {
-        let indent: String
-        let indentCount: Int
-        let marker: String
-        let content: String
-    }
-
     private struct ListItem {
         let indent: String
-        let indentCount: Int
         let marker: String
         var parts: [String]
     }
 
-    static func isLikelyMarkdown(_ text: String) -> Bool {
-        let analysis = self.analyze(text)
-        if analysis.listCount >= 2 {
-            return true
-        }
-        if analysis.headingCount >= 2 {
-            return true
-        }
-        if analysis.headingCount >= 1, analysis.listCount >= 1 {
-            return true
-        }
-        return false
-    }
-
     static func isLikelyReflowable(_ text: String) -> Bool {
-        !self.hasLikelyStructuredSyntax(text)
-            && (self.isLikelyMarkdown(text) || self.hasLikelyHardWrappedParagraph(text))
+        guard !self.hasLikelyStructuredSyntax(text) else { return false }
+        var markers = 0
+        var paragraph: [String] = []
+        var fence: FenceState?
+
+        func looksHardWrapped() -> Bool {
+            let wrapped = paragraph.dropLast()
+            return wrapped.contains { $0.count >= 40 }
+                && wrapped.allSatisfy { $0.split(whereSeparator: \.isWhitespace).count >= 4 }
+        }
+
+        for slice in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            let line = String(slice)
+            let fenced = self.isFenced(line, state: &fence)
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if !fenced, !trimmed.isEmpty {
+                if !self.isHeadingLine(line), self.listItem(for: line) == nil {
+                    paragraph.append(trimmed)
+                    continue
+                }
+                markers += 1
+            }
+            if markers >= 2 || looksHardWrapped() { return true }
+            paragraph.removeAll(keepingCapacity: true)
+        }
+        return looksHardWrapped()
     }
 
     static func reformat(_ text: String, trimLeadingBlankLines: Bool = false) -> String {
-        let normalized = self.normalizeLineEndings(text)
-        let lines = normalized.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         var output: [String] = []
         var paragraphParts: [String] = []
         var listItem: ListItem?
@@ -68,19 +64,10 @@ struct MarkdownReformatter {
 
         for lineSlice in lines {
             let line = String(lineSlice)
-            if let fenceState = fence {
-                output.append(line)
-                if self.isFenceClose(line, fence: fenceState) {
-                    fence = nil
-                }
-                continue
-            }
-
-            if let fenceState = self.fenceOpen(line) {
+            if self.isFenced(line, state: &fence) {
                 flushParagraph()
                 flushListItem()
                 output.append(line)
-                fence = fenceState
                 continue
             }
 
@@ -98,127 +85,25 @@ struct MarkdownReformatter {
                 continue
             }
 
-            if let match = self.listMatch(for: line) {
+            if let item = self.listItem(for: line) {
                 flushParagraph()
                 flushListItem()
-                listItem = ListItem(
-                    indent: match.indent,
-                    indentCount: match.indentCount,
-                    marker: match.marker,
-                    parts: [match.content])
-                continue
+                listItem = item
+            } else if let indent = listItem?.indent, self.leadingWhitespace(in: line).count > indent.count {
+                listItem?.parts.append(line)
+            } else {
+                flushListItem()
+                paragraphParts.append(line)
             }
-
-            if var item = listItem {
-                let (_, indentCount) = self.leadingWhitespace(in: line)
-                if indentCount > item.indentCount {
-                    item.parts.append(line.trimmingCharacters(in: CharacterSet.whitespaces))
-                    listItem = item
-                } else {
-                    flushListItem()
-                    paragraphParts.append(line.trimmingCharacters(in: CharacterSet.whitespaces))
-                }
-                continue
-            }
-
-            paragraphParts.append(line.trimmingCharacters(in: CharacterSet.whitespaces))
         }
 
         flushListItem()
         flushParagraph()
 
         if trimLeadingBlankLines {
-            while output.first?.isEmpty == true {
-                output.removeFirst()
-            }
+            return output.drop(while: \.isEmpty).joined(separator: "\n")
         }
-
         return output.joined(separator: "\n")
-    }
-
-    // MARK: - Analysis
-
-    private static func analyze(_ text: String) -> Analysis {
-        let normalized = self.normalizeLineEndings(text)
-        let lines = normalized.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        var headingCount = 0
-        var listCount = 0
-        var fence: FenceState?
-
-        for lineSlice in lines {
-            let line = String(lineSlice)
-            if let fenceState = fence {
-                if self.isFenceClose(line, fence: fenceState) {
-                    fence = nil
-                }
-                continue
-            }
-            if let fenceState = self.fenceOpen(line) {
-                fence = fenceState
-                continue
-            }
-            if self.isHeadingLine(line) {
-                headingCount += 1
-                continue
-            }
-            if self.listMatch(for: line) != nil {
-                listCount += 1
-            }
-        }
-
-        return Analysis(headingCount: headingCount, listCount: listCount)
-    }
-
-    private static func hasLikelyHardWrappedParagraph(_ text: String) -> Bool {
-        let normalized = self.normalizeLineEndings(text)
-        let lines = normalized.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        var paragraphLines: [String] = []
-        var fence: FenceState?
-
-        func paragraphLooksHardWrapped() -> Bool {
-            guard paragraphLines.count >= 2 else { return false }
-            let wrappedLines = paragraphLines.dropLast()
-            guard wrappedLines.allSatisfy({ $0.split(whereSeparator: \.isWhitespace).count >= 4 }) else {
-                return false
-            }
-            return wrappedLines.contains { line in
-                line.trimmingCharacters(in: CharacterSet.whitespaces).count >= 40
-            }
-        }
-
-        for lineSlice in lines {
-            let line = String(lineSlice)
-            if let fenceState = fence {
-                if self.isFenceClose(line, fence: fenceState) {
-                    fence = nil
-                }
-                continue
-            }
-
-            if let fenceState = self.fenceOpen(line) {
-                if paragraphLooksHardWrapped() {
-                    return true
-                }
-                paragraphLines.removeAll(keepingCapacity: true)
-                fence = fenceState
-                continue
-            }
-
-            if line.trimmingCharacters(in: CharacterSet.whitespaces).isEmpty
-                || self.isHeadingLine(line)
-                || self.listMatch(for: line) != nil
-            {
-                if paragraphLooksHardWrapped() {
-                    return true
-                }
-                paragraphLines.removeAll(keepingCapacity: true)
-                continue
-            }
-
-            paragraphLines.append(line)
-        }
-
-        return paragraphLooksHardWrapped()
     }
 
     private static func hasLikelyStructuredSyntax(_ text: String) -> Bool {
@@ -306,17 +191,7 @@ struct MarkdownReformatter {
     private static func unfencedLines(_ text: String) -> [String] {
         var fence: FenceState?
         return self.normalizeLineEndings(text).components(separatedBy: "\n").map { line in
-            if let current = fence {
-                if self.isFenceClose(line, fence: current) {
-                    fence = nil
-                }
-                return ""
-            }
-            if let opened = self.fenceOpen(line) {
-                fence = opened
-                return ""
-            }
-            return line
+            self.isFenced(line, state: &fence) ? "" : line
         }
     }
 
@@ -332,14 +207,14 @@ struct MarkdownReformatter {
                 startsBlock = true
                 continue
             }
-            let (_, indent) = self.leadingWhitespace(in: line)
+            let indent = self.leadingWhitespace(in: line).count
             if indent < 4, self.isHeadingLine(line) {
                 startsBlock = true
                 listContentIndent = nil
                 continue
             }
-            if let list = self.listMatch(for: line) {
-                listContentIndent = list.indentCount + list.marker.count + 1
+            if let list = self.listItem(for: line) {
+                listContentIndent = list.indent.count + list.marker.count + 1
                 startsBlock = false
                 continue
             }
@@ -393,19 +268,20 @@ struct MarkdownReformatter {
 
     // MARK: - Markdown detection helpers
 
-    private static func fenceOpen(_ line: String) -> FenceState? {
+    private static func isFenced(_ line: String, state: inout FenceState?) -> Bool {
         let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
-        guard let first = trimmed.first, first == "`" || first == "~" else { return nil }
+        if let fence = state {
+            let run = trimmed.prefix { $0 == fence.character }
+            if run.count >= fence.count, trimmed[run.endIndex...].allSatisfy({ $0 == " " || $0 == "\t" }) {
+                state = nil
+            }
+            return true
+        }
+        guard let first = trimmed.first, first == "`" || first == "~" else { return false }
         let count = trimmed.prefix(while: { $0 == first }).count
-        guard count >= 3 else { return nil }
-        return FenceState(character: first, count: count)
-    }
-
-    private static func isFenceClose(_ line: String, fence: FenceState) -> Bool {
-        let trimmed = line.drop(while: { $0 == " " || $0 == "\t" })
-        guard trimmed.first == fence.character else { return false }
-        let count = trimmed.prefix(while: { $0 == fence.character }).count
-        return count >= fence.count && trimmed.dropFirst(count).allSatisfy { $0 == " " || $0 == "\t" }
+        guard count >= 3 else { return false }
+        state = FenceState(character: first, count: count)
+        return true
     }
 
     private static func isHeadingLine(_ line: String) -> Bool {
@@ -417,47 +293,32 @@ struct MarkdownReformatter {
         return next == " " || next == "\t"
     }
 
-    private static func listMatch(for line: String) -> ListMatch? {
-        let (indent, indentCount) = self.leadingWhitespace(in: line)
-        let rest = line.dropFirst(indent.count)
+    private static func listItem(for line: String) -> ListItem? {
+        let indent = self.leadingWhitespace(in: line)
+        let rest = line[indent.endIndex...]
         guard let first = rest.first else { return nil }
+        let marker: Substring
+        let body: Substring
         if first == "-" || first == "*" || first == "+" || first == "•" {
-            let markerEnd = rest.index(after: rest.startIndex)
-            guard markerEnd < rest.endIndex, rest[markerEnd].isWhitespace else { return nil }
-            let content = rest[markerEnd...].trimmingCharacters(in: CharacterSet.whitespaces)
-            guard !content.isEmpty else { return nil }
-            return ListMatch(indent: indent, indentCount: indentCount, marker: String(first), content: content)
+            marker = rest.prefix(1)
+            body = rest.dropFirst()
+            guard body.first?.isWhitespace == true else { return nil }
+        } else {
+            let digits = rest.prefix { $0.isASCII && $0.isNumber }
+            guard (1...9).contains(digits.count), digits.endIndex < rest.endIndex,
+                  rest[digits.endIndex] == "." || rest[digits.endIndex] == ")" else { return nil }
+            marker = rest[...digits.endIndex]
+            let suffix = rest[marker.endIndex...]
+            guard suffix.first == " " || suffix.first == "\t" else { return nil }
+            body = suffix.drop(while: \.isWhitespace)
         }
-
-        var index = rest.startIndex
-        var digits = ""
-        while index < rest.endIndex, rest[index].isASCII, rest[index].isNumber {
-            digits.append(rest[index])
-            index = rest.index(after: index)
-        }
-        guard !digits.isEmpty, digits.count <= 9, index < rest.endIndex else { return nil }
-        let markerChar = rest[index]
-        guard markerChar == "." || markerChar == ")" else { return nil }
-        var contentStart = rest.index(after: index)
-        guard contentStart < rest.endIndex, rest[contentStart] == " " || rest[contentStart] == "\t" else { return nil }
-        while contentStart < rest.endIndex, rest[contentStart].isWhitespace {
-            contentStart = rest.index(after: contentStart)
-        }
-        guard contentStart < rest.endIndex else { return nil }
-        let content = rest[contentStart...].trimmingCharacters(in: CharacterSet.whitespaces)
+        let content = body.trimmingCharacters(in: .whitespaces)
         guard !content.isEmpty else { return nil }
-        return ListMatch(
-            indent: indent,
-            indentCount: indentCount,
-            marker: digits + String(markerChar),
-            content: content)
+        return ListItem(indent: String(indent), marker: String(marker), parts: [content])
     }
 
-    // MARK: - Text helpers
-
-    private static func leadingWhitespace(in line: String) -> (String, Int) {
-        let prefix = line.prefix(while: { $0 == " " || $0 == "\t" })
-        return (String(prefix), prefix.count)
+    private static func leadingWhitespace(in line: String) -> Substring {
+        line.prefix { $0 == " " || $0 == "\t" }
     }
 
     private static func trimTrailingWhitespace(_ text: String) -> String {
@@ -487,8 +348,7 @@ struct MarkdownReformatter {
     /// A hyphen with no space before it stays attached (`well-`, `C++-`, `C#-`).
     /// A hyphen that is its own token (`dash -`) does not.
     private static func hyphenIsAttachedToPreviousWord(_ text: String) -> Bool {
-        guard text.hasSuffix("-"), text.count >= 2 else { return false }
-        let previous = text[text.index(text.endIndex, offsetBy: -2)]
+        guard text.hasSuffix("-"), let previous = text.dropLast().last else { return false }
         return !previous.isWhitespace
     }
 

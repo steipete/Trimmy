@@ -13,80 +13,36 @@ extension KeyboardShortcuts.Name {
 final class HotkeyManager: ObservableObject {
     private let settings: AppSettings
     private let monitor: ClipboardMonitor
-    private var handlerRegistered = false
 
     init(settings: AppSettings, monitor: ClipboardMonitor) {
         self.settings = settings
         self.monitor = monitor
-        self.settings.pasteTrimmedHotkeyEnabledChanged = { [weak self] _ in
+        KeyboardShortcuts.onKeyUp(for: .pasteTrimmed) { [weak self] in
+            self?.monitor.pasteTrimmed()
+        }
+        KeyboardShortcuts.onKeyUp(for: .pasteOriginal) { [weak self] in
+            self?.monitor.pasteOriginal()
+        }
+        KeyboardShortcuts.onKeyUp(for: .toggleAutoTrim) { [weak self] in
+            self?.settings.autoTrimEnabled.toggle()
+        }
+        self.settings.hotkeySettingsChanged = { [weak self] in
             self?.refreshRegistration()
         }
-        self.settings.pasteOriginalHotkeyEnabledChanged = { [weak self] _ in
-            self?.refreshRegistration()
-        }
-        self.settings.autoTrimHotkeyEnabledChanged = { [weak self] _ in
-            self?.refreshRegistration()
-        }
-        self.registerHandlerIfNeeded()
         self.refreshRegistration()
     }
 
-    func refreshRegistration() {
-        self.registerHandlerIfNeeded()
-        if self.settings.pasteTrimmedHotkeyEnabled {
-            KeyboardShortcuts.enable(.pasteTrimmed)
+    private func refreshRegistration() {
+        self.setEnabled(.pasteTrimmed, self.settings.pasteTrimmedHotkeyEnabled)
+        self.setEnabled(.pasteOriginal, self.settings.pasteOriginalHotkeyEnabled)
+        self.setEnabled(.toggleAutoTrim, self.settings.autoTrimHotkeyEnabled)
+    }
+
+    private func setEnabled(_ name: KeyboardShortcuts.Name, _ enabled: Bool) {
+        if enabled {
+            KeyboardShortcuts.enable(name)
         } else {
-            KeyboardShortcuts.disable(.pasteTrimmed)
+            KeyboardShortcuts.disable(name)
         }
-
-        if self.settings.pasteOriginalHotkeyEnabled {
-            KeyboardShortcuts.enable(.pasteOriginal)
-        } else {
-            KeyboardShortcuts.disable(.pasteOriginal)
-        }
-
-        if self.settings.autoTrimHotkeyEnabled {
-            KeyboardShortcuts.enable(.toggleAutoTrim)
-        } else {
-            KeyboardShortcuts.disable(.toggleAutoTrim)
-        }
-    }
-
-    @discardableResult
-    func pasteTrimmedNow() -> Bool {
-        self.handlePasteTrimmedHotkey()
-    }
-
-    @discardableResult
-    func pasteOriginalNow() -> Bool {
-        self.handlePasteOriginalHotkey()
-    }
-
-    private func registerHandlerIfNeeded() {
-        guard !self.handlerRegistered else { return }
-        KeyboardShortcuts.onKeyUp(for: .pasteTrimmed) { [weak self] in
-            self?.handlePasteTrimmedHotkey()
-        }
-        KeyboardShortcuts.onKeyUp(for: .pasteOriginal) { [weak self] in
-            self?.handlePasteOriginalHotkey()
-        }
-        KeyboardShortcuts.onKeyUp(for: .toggleAutoTrim) { [weak self] in
-            self?.toggleAutoTrim()
-        }
-        self.handlerRegistered = true
-    }
-
-    @discardableResult
-    private func handlePasteTrimmedHotkey() -> Bool {
-        self.monitor.pasteTrimmed()
-    }
-
-    @discardableResult
-    private func handlePasteOriginalHotkey() -> Bool {
-        self.monitor.pasteOriginal()
-    }
-
-    private func toggleAutoTrim() {
-        self.settings.autoTrimEnabled.toggle()
     }
 }

@@ -7,8 +7,8 @@ import SwiftUI
 @MainActor
 struct TrimmyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var settings = AppSettings()
-    @StateObject private var permissions = AccessibilityPermissionManager()
+    @StateObject private var settings: AppSettings
+    @StateObject private var permissions: AccessibilityPermissionManager
     @StateObject private var monitor: ClipboardMonitor
     @StateObject private var hotkeyManager: HotkeyManager
     @State private var isMenuPresented = false
@@ -127,15 +127,8 @@ private struct SettingsOpener: View {
     var body: some View {
         EmptyView()
             .onReceive(NotificationCenter.default.publisher(for: .trimmyOpenSettings)) { notification in
-                self.open((notification.object as? SettingsTab) ?? .general)
+                SettingsTabRouter.open((notification.object as? SettingsTab) ?? .general, using: self.openSettings)
             }
-    }
-
-    private func open(_ tab: SettingsTab) {
-        SettingsTabRouter.request(tab)
-        NSApp.activate(ignoringOtherApps: true)
-        self.openSettings()
-        NotificationCenter.default.post(name: .trimmySelectSettingsTab, object: tab)
     }
 }
 

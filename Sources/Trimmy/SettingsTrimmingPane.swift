@@ -83,29 +83,24 @@ struct AggressivenessPreview: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            let before = PreviewCard(title: "Before", text: self.example.sample)
+            let after = PreviewCard(
+                title: "After",
+                text: AggressivenessPreviewEngine.previewAfter(
+                    for: self.example.sample,
+                    level: self.level.coreAggressiveness,
+                    preserveBlankLines: self.preserveBlankLines,
+                    removeBoxDrawing: self.removeBoxDrawing))
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 12) {
-                    PreviewCard(title: "Before", text: self.example.sample)
+                    before
                     Divider()
-                    PreviewCard(
-                        title: "After",
-                        text: AggressivenessPreviewEngine.previewAfter(
-                            for: self.example.sample,
-                            level: self.level.coreAggressiveness,
-                            preserveBlankLines: self.preserveBlankLines,
-                            removeBoxDrawing: self.removeBoxDrawing))
+                    after
                 }
-
                 VStack(alignment: .leading, spacing: 8) {
-                    PreviewCard(title: "Before", text: self.example.sample)
+                    before
                     Divider()
-                    PreviewCard(
-                        title: "After",
-                        text: AggressivenessPreviewEngine.previewAfter(
-                            for: self.example.sample,
-                            level: self.level.coreAggressiveness,
-                            preserveBlankLines: self.preserveBlankLines,
-                            removeBoxDrawing: self.removeBoxDrawing))
+                    after
                 }
             }
 

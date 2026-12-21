@@ -11,12 +11,15 @@ read_when:
 
 ## Usage
 
+Run the CLI from a checkout with Swift 6.3 or later.
+
 ```sh
-swift run TrimmyCLI --trim /path/to/file
-pbpaste | swift run TrimmyCLI --trim -
+printf '%s\n' 'echo hello \' '  world' | swift run --build-system native TrimmyCLI --trim - --force --json
 ```
 
-Or install the packaged helper from the app: Settings → Advanced → “Install CLI”, which symlinks the bundled helper to `/usr/local/bin/trimmy` and `/opt/homebrew/bin/trimmy`. The app stays responsive while macOS requests administrator authorization. Paths containing shell characters are handled literally. Then you can run `trimmy --help`.
+The JSON reports `echo hello world` as the trimmed command. To read a file, use `swift run --build-system native TrimmyCLI --trim notes.txt`.
+
+On macOS, **Settings → Advanced → Install CLI** links the packaged helper to `/usr/local/bin/trimmy` and `/opt/homebrew/bin/trimmy`. After authorization, use `trimmy --help`.
 
 ## Options
 - `--trim <file>`: input file (use `-` or omit to read stdin)
@@ -39,20 +42,3 @@ Or install the packaged helper from the app: Settings → Advanced → “Instal
 Text mode adds a final newline only when the trimmed text does not already end with one. That newline alone does not count as a change. JSON uses the same exit codes.
 
 Read failures identify the input file or stdin and report the underlying error. Input must be valid UTF-8; invalid bytes are a read error, while an empty stdin stream reports that no input was provided.
-
-## Examples
-
-Trim a file:
-```sh
-swift run TrimmyCLI --trim scripts/setup.sh --aggressiveness normal
-```
-
-Trim stdin, force High aggressiveness, emit JSON:
-```sh
-pbpaste | swift run TrimmyCLI --trim - --force --json
-```
-
-Keep blank lines but strip box-drawing:
-```sh
-swift run TrimmyCLI --trim notes.txt --preserve-blank-lines --remove-box-drawing
-```

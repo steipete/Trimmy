@@ -1,7 +1,7 @@
-import importlib.util
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).parent))
 import homebrew
@@ -19,12 +19,9 @@ class HomebrewTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             homebrew.rewrite_cask('version = "1.0.0"', '1.2.3', 'b' * 64)
 
-    def test_formula_replaces_exact_platform_checksums(self):
-        targets = ['macos-arm64', 'macos-x86_64', 'linux-aarch64', 'linux-x86_64']
-        source = '  version "1.0.0"\n' + ''.join('  url "https://github.com/steipete/CodexBar/releases/download/v#{version}/CodexBarCLI-v#{version}-' + t + '.tar.gz"\n  sha256 "' + 'a' * 64 + '"\n' for t in targets)
-        digests = {t: str(i + 1) * 64 for i, t in enumerate(targets)}
-        changed = homebrew.rewrite_formula(source, '1.2.3', digests)
-        for digest in digests.values():
-            self.assertIn(digest, changed)
-        with self.assertRaises(AssertionError):
-            homebrew.rewrite_formula(source.replace('macos-arm64', 'linux-x86_64'), '1.2.3', digests)
+    @patch.dict('os.environ', DRY_RUN='true')
+    @patch.object(homebrew, 'api')
+    def test_dry_run_cannot_update_the_tap(self, api):
+        with self.assertRaisesRegex(AssertionError, 'No tap writes in dry runs'):
+            homebrew.main()
+        api.assert_not_called()

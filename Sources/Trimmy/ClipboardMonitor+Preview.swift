@@ -9,10 +9,10 @@ extension ClipboardMonitor {
                 removed[offset] = true
             }
         }
-        let (visible, flags) = PreviewMetrics.mapToVisibleWhitespace(original, removed: removed)
+        let visible = PreviewMetrics.visibleWhitespace(original)
         let preview = NSMutableAttributedString(string: visible)
         var utf16Offset = 0
-        for (character, isRemoved) in zip(visible, flags) {
+        for (character, isRemoved) in zip(visible, removed) {
             let length = String(character).utf16.count
             if isRemoved {
                 preview.addAttribute(

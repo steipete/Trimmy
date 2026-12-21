@@ -1,25 +1,20 @@
 import Foundation
 
 extension TextCleaner {
-    private static let knownCommandPrefixes: [String] = [
-        "sudo", "./", "~/", "apt", "brew", "git", "python", "pip", "pnpm", "npm", "yarn", "cargo",
-        "bundle", "rails", "go", "make", "xcodebuild", "swift", "kubectl", "docker", "podman", "aws",
-        "gcloud", "az", "ls", "cd", "cat", "echo", "env", "export", "open", "node", "java", "ruby",
-        "perl", "bash", "zsh", "fish", "pwsh", "sh",
+    private static let commandPrefixes = [
+        "sudo", "apt", "pnpm", "npm", "yarn", "cargo", "rails", "xcodebuild", "swift", "kubectl",
+        "docker", "podman", "aws", "gcloud", "ruby", "perl", "bash", "zsh", "pwsh",
     ]
 
-    private static let exactOnlyCommandPrefixes: Set<String> = [
-        "go", "sh", "cat", "open", "make", "cd", "ls", "az",
-        "java", "echo", "env", "export", "node", "fish", "brew", "bundle",
-        "git", "pip", "python",
+    private static let exactCommands: Set<String> = [
+        "go", "sh", "cat", "open", "make", "cd", "ls", "az", "java", "echo", "env", "export",
+        "node", "fish", "brew", "bundle", "git", "pip", "python",
     ]
 
     private static let commandAliases: Set<String> = [
         "envsubst", "fish_indent", "lsblk", "nodemon", "shuf",
         "gitk", "gitui", "pipx", "pipenv", "pipdeptree", "pip-compile", "pip-sync",
     ]
-
-    private static let versionedCommandPrefixes: Set<String> = ["pip", "python"]
 
     private static func isVersionedExecutable(_ token: String, prefix: String) -> Bool {
         guard token.hasPrefix(prefix), token.count > prefix.count else { return false }
@@ -35,38 +30,25 @@ extension TextCleaner {
         "we", "to", "now", "home", "videos", "video", "me",
     ]
 
-    private static func matchesKnownCommandPrefix(_ token: String, prefix: String, allowPrefix: Bool) -> Bool {
-        if prefix == "./" || prefix == "~/" {
-            return token.hasPrefix(prefix)
+    private static func isKnownCommand(_ token: String, allowPrefix: Bool) -> Bool {
+        if self.exactCommands.contains(token) || token.hasPrefix("./") || token.hasPrefix("~/") {
+            return true
         }
-        if self.exactOnlyCommandPrefixes.contains(prefix) {
-            if token == prefix {
-                return true
-            }
-            guard allowPrefix, token.hasPrefix(prefix) else { return false }
-            if self.commandAliases.contains(token) {
-                return true
-            }
-            return self.versionedCommandPrefixes.contains(prefix) && self.isVersionedExecutable(token, prefix: prefix)
-        }
-        if allowPrefix {
-            return token == prefix || token.hasPrefix(prefix)
-        }
-        return token == prefix
+        guard allowPrefix else { return self.commandPrefixes.contains(token) }
+        return self.commandPrefixes.contains(where: token.hasPrefix)
+            || self.commandAliases.contains(token)
+            || self.isVersionedExecutable(token, prefix: "pip")
+            || self.isVersionedExecutable(token, prefix: "python")
     }
 
     /// Removes shared leading indentation from prose paragraphs while avoiding code, lists, and commands.
     public func dedentParagraphIndent(_ text: String) -> String? {
         guard text.contains(where: \.isNewline) else { return nil }
 
-        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
-        let nonEmptyIndices = lines.indices.filter {
-            !lines[$0].trimmingCharacters(in: .whitespaces).isEmpty
-        }
-        guard nonEmptyIndices.count >= 2 else { return nil }
-
-        let nonEmptyLines = nonEmptyIndices.map { lines[$0][...] }
-        guard !self.isLikelyList(nonEmptyLines),
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard nonEmptyLines.count >= 2,
+              !self.isLikelyList(nonEmptyLines),
               !self.isLikelySourceCode(text),
               !self.isLikelyStructuredData(nonEmptyLines),
               !Self.containsYAMLBlockScalar(text),
@@ -75,8 +57,7 @@ extension TextCleaner {
             return nil
         }
 
-        let indentedProseLines = nonEmptyIndices.compactMap { index -> Int? in
-            let line = lines[index]
+        let indentedProseLines = nonEmptyLines.compactMap { line -> Int? in
             let indent = line.prefix(while: \.isWhitespace).count
             guard indent > 0 else { return nil }
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -84,18 +65,17 @@ extension TextCleaner {
             return indent
         }
 
-        let requiredIndentedLines = max(2, nonEmptyIndices.count / 2 + 1)
+        let requiredIndentedLines = max(2, nonEmptyLines.count / 2 + 1)
         guard indentedProseLines.count >= requiredIndentedLines,
-              let commonIndent = indentedProseLines.min(),
-              commonIndent > 0
+              let commonIndent = indentedProseLines.min()
         else {
             return nil
         }
 
-        let dedented = lines.map { line -> String in
+        let dedented = lines.map { line -> Substring in
             let indent = line.prefix(while: \.isWhitespace).count
             guard indent >= commonIndent else { return line }
-            return String(line.dropFirst(commonIndent))
+            return line.dropFirst(commonIndent)
         }.joined(separator: "\n")
 
         return dedented == text ? nil : dedented
@@ -123,19 +103,13 @@ extension TextCleaner {
             .replacingOccurrences(of: "\r", with: "\n")
         guard text.contains("\n") else { return nil }
 
-        let lines = text.split(whereSeparator: { $0.isNewline })
-        guard lines.count >= 2 else { return nil }
-        if aggressivenessOverride != .high, lines.count > 4 {
-            return nil
-        }
-        if aggressivenessOverride != .high, self.isLikelyList(lines) {
-            return nil
-        }
-        if lines.count > 10 {
+        let lines = text.split(whereSeparator: \.isNewline)
+        guard (2...10).contains(lines.count) else { return nil }
+        let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        if aggressivenessOverride != .high, lines.count > 4 || self.isLikelyList(nonEmptyLines) {
             return nil
         }
 
-        let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         let aggressiveness = aggressivenessOverride ?? config.aggressiveness
         if aggressiveness != .high, Self.containsYAMLBlockScalar(text) {
             return nil
@@ -164,7 +138,7 @@ extension TextCleaner {
         let hasPath = text.range(of: #"[A-Za-z0-9._~-]+/[A-Za-z0-9._~-]+"#, options: .regularExpression) != nil
         let strongCommandSignals = hasLineContinuation || hasPipeOrJoiner || hasPrompt || hasPath
 
-        let hasKnownCommandPrefix = self.containsKnownCommandPrefix(in: lines)
+        let hasKnownCommandPrefix = self.containsKnownCommandPrefix(in: nonEmptyLines)
         if aggressiveness != .high,
            !strongCommandSignals,
            !hasKnownCommandPrefix,
@@ -247,11 +221,7 @@ extension TextCleaner {
             trimmed.contains(where: { "-./~$".contains($0) }) || trimmed.contains(where: \.isNumber)
         let firstToken = trimmed.split(whereSeparator: \.isWhitespace).first?.lowercased() ?? ""
         // A hash can introduce a Markdown heading; a dollar prompt has no such ambiguity.
-        let startsWithKnown = Self.knownCommandPrefixes.contains {
-            Self.matchesKnownCommandPrefix(firstToken, prefix: $0, allowPrefix: marker == "$")
-        }
-        // Prompt stripping keeps a real command no matter how many arguments it has.
-        // Prose such as "show me the docs" still fails the known-prefix check.
+        let startsWithKnown = Self.isKnownCommand(firstToken, allowPrefix: marker == "$")
         guard hasCommandPunctuation || startsWithKnown else { return false }
         return self.isLikelyCommandLine(trimmed[...])
     }
@@ -271,50 +241,27 @@ extension TextCleaner {
         var sawIndentedLine = false
 
         for line in lines.dropFirst() {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty else { continue }
-
             if line.first?.isWhitespace == true {
                 sawIndentedLine = true
-                continue
+            } else if !["|", "&&", ";", ">", "2>", "<", "-"].contains(where: line.hasPrefix) {
+                return false
             }
-
-            if trimmed.hasPrefix("|")
-                || trimmed.hasPrefix("&&")
-                || trimmed.hasPrefix("||")
-                || trimmed.hasPrefix(";")
-                || trimmed.hasPrefix(">")
-                || trimmed.hasPrefix("2>")
-                || trimmed.hasPrefix("<")
-                || trimmed.hasPrefix("--")
-                || trimmed.hasPrefix("-")
-            {
-                continue
-            }
-
-            return false
         }
 
         return sawIndentedLine
     }
 
     private func containsKnownCommandPrefix(in lines: [Substring]) -> Bool {
-        let nonEmpty = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        return nonEmpty.enumerated().contains { index, line in
+        lines.enumerated().contains { index, line in
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             guard let firstToken = trimmed.split(separator: " ").first else { return false }
-            let original = String(firstToken)
-            let lower = original.lowercased()
-            guard Self.knownCommandPrefixes.contains(where: {
-                Self.matchesKnownCommandPrefix(lower, prefix: $0, allowPrefix: true)
-            }) else {
-                return false
-            }
-            if Self.exactOnlyCommandPrefixes.contains(lower) {
+            let lower = firstToken.lowercased()
+            guard Self.isKnownCommand(lower, allowPrefix: true) else { return false }
+            if Self.exactCommands.contains(lower) {
                 // A lowercase exact command on the first line is a shell line.
                 // `cat the` and `make build release install` stay commands.
                 // `Open the door`, and `go now` later in a sentence, do not.
-                if index == 0, original == lower {
+                if index == 0, firstToken == lower {
                     return true
                 }
                 return self.lineLooksLikeCommand(trimmed)
@@ -339,50 +286,15 @@ extension TextCleaner {
     }
 
     private func hasCommandPunctuation(_ text: String) -> Bool {
-        if text.contains("@") {
-            return true
-        }
-
-        if text.range(
-            of: #"(?m)(?:^|\s)--[A-Za-z0-9][A-Za-z0-9_-]*"#,
-            options: .regularExpression) != nil
-        {
-            return true
-        }
-
-        if text.range(
-            of: #"(?m)(?:^|\s)-[A-Za-z](?:\s|\z)"#,
-            options: .regularExpression) != nil
-        {
-            return true
-        }
-
-        if text.range(
-            of: #"(?m)\b[A-Za-z_][A-Za-z0-9_]*="#,
-            options: .regularExpression) != nil
-        {
-            return true
-        }
-
-        if text.range(
-            of: #"(?m)(?:^|\s)(?:\./|~/|/)"#,
-            options: .regularExpression) != nil
-        {
-            return true
-        }
-
-        if text.range(
-            of: #"(?m)(?:^|\s)\.[A-Za-z0-9_-]+"#,
-            options: .regularExpression) != nil
-        {
-            return true
-        }
-
-        if text.contains("<") || text.contains(">") {
-            return true
-        }
-
-        return false
+        if text.contains("@") || text.contains("<") || text.contains(">") { return true }
+        let patterns = [
+            #"(?m)(?:^|\s)--[A-Za-z0-9][A-Za-z0-9_-]*"#,
+            #"(?m)(?:^|\s)-[A-Za-z](?:\s|\z)"#,
+            #"(?m)\b[A-Za-z_][A-Za-z0-9_]*="#,
+            #"(?m)(?:^|\s)(?:\./|~/|/)"#,
+            #"(?m)(?:^|\s)\.[A-Za-z0-9_-]+"#,
+        ]
+        return patterns.contains { text.range(of: $0, options: .regularExpression) != nil }
     }
 
     private func isLikelyProseLine(_ line: String) -> Bool {
@@ -413,25 +325,12 @@ extension TextCleaner {
     }
 
     private func isLikelyList(_ lines: [Substring]) -> Bool {
-        let nonEmpty = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        guard nonEmpty.count >= 2 else { return false }
-
-        let listishCount = nonEmpty.count(where: { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            let bulletPattern = #"^[-*•]\s+\S"#
-            let numberedPattern = #"^[0-9]+[.)]\s+\S"#
-            let bareTokenPattern = #"^[A-Za-z0-9]{4,}$"#
-
-            if trimmed.range(of: bulletPattern, options: .regularExpression) != nil {
-                return true
-            }
-            if trimmed.range(of: numberedPattern, options: .regularExpression) != nil {
-                return true
-            }
-            return trimmed.range(of: bareTokenPattern, options: .regularExpression) != nil
-        })
-
-        return listishCount >= (nonEmpty.count / 2 + 1)
+        guard lines.count >= 2 else { return false }
+        let pattern = #"^(?:[-*•]|[0-9]+[.)])\s+\S|^[A-Za-z0-9]{4,}$"#
+        let listishCount = lines.count { line in
+            line.trimmingCharacters(in: .whitespaces).range(of: pattern, options: .regularExpression) != nil
+        }
+        return listishCount > lines.count / 2
     }
 
     private func flatten(_ text: String, preserveBlankLines: Bool) -> String {
@@ -484,10 +383,7 @@ extension TextCleaner {
             }
         }
 
-        let majorityThreshold = nonEmptyLines.count / 2 + 1
-        let shouldStrip = nonEmptyLines.count == 1 ? strippedCount == 1 : strippedCount >= majorityThreshold
-        guard shouldStrip else { return nil }
-
+        guard strippedCount > nonEmptyLines.count / 2 else { return nil }
         let result = rebuilt.joined(separator: "\n")
         return result == text ? nil : result
     }

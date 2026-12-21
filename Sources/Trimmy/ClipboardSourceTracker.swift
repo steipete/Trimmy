@@ -10,7 +10,6 @@ struct FrontmostAppSnapshot {
 }
 
 struct ClipboardSourceContext {
-    let timestamp: Date
     let capture: ClipboardSourceCapture
     let bundleIdentifier: String?
     let appName: String?
@@ -37,7 +36,6 @@ final class ClipboardSourceTracker {
     /// Cmd-C attribution across an immediate app switch within that gap.
     private static let samePollWindow: TimeInterval = 0.25
     private var lastCopyKeypress: CopyEventTap.CopyKeypressContext?
-    private var pending: [Int: ClipboardSourceContext] = [:]
     var currentDate: () -> Date = { Date() }
     var frontmostApp: @MainActor () -> FrontmostAppSnapshot
 
@@ -91,20 +89,6 @@ final class ClipboardSourceTracker {
         self.copyEventTap?.stop()
     }
 
-    func recordObservedChangeCount(_ observed: Int) -> ClipboardSourceContext {
-        let ctx = self.captureSourceContext(forObservedChangeCount: observed)
-        self.pending[observed] = ctx
-        return ctx
-    }
-
-    func discardObservedChangeCount(_ observed: Int) {
-        self.pending.removeValue(forKey: observed)
-    }
-
-    func consumeContext(forObservedChangeCount observed: Int) -> ClipboardSourceContext? {
-        self.pending.removeValue(forKey: observed)
-    }
-
     func recordCopyKeypress(_ ctx: CopyEventTap.CopyKeypressContext) {
         self.lastCopyKeypress = ctx
         Telemetry.eventTap.debug(
@@ -115,7 +99,7 @@ final class ClipboardSourceTracker {
             """)
     }
 
-    private func captureSourceContext(forObservedChangeCount observed: Int) -> ClipboardSourceContext {
+    func recordObservedChangeCount(_ observed: Int) -> ClipboardSourceContext {
         let now = self.currentDate()
         let front = self.frontmostApp()
         if let keypress = self.lastCopyKeypress,
@@ -126,21 +110,14 @@ final class ClipboardSourceTracker {
             let age = now.timeIntervalSince(keypress.timestamp)
             if self.keypressMatches(keypress, front: front) || age < Self.samePollWindow {
                 return ClipboardSourceContext(
-                    timestamp: now,
                     capture: .eventTap,
                     bundleIdentifier: keypress.bundleIdentifier,
                     appName: keypress.appName,
                     processIdentifier: keypress.processIdentifier)
             }
-            return self.snapshotContext(at: now, front: front)
         }
 
-        return self.snapshotContext(at: now, front: front)
-    }
-
-    private func snapshotContext(at now: Date, front: FrontmostAppSnapshot) -> ClipboardSourceContext {
-        ClipboardSourceContext(
-            timestamp: now,
+        return ClipboardSourceContext(
             capture: .snapshot,
             bundleIdentifier: front.bundleIdentifier,
             appName: front.appName,

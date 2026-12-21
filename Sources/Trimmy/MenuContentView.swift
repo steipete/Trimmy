@@ -38,11 +38,11 @@ struct MenuContentView: View {
             }
             .toggleStyle(.checkbox)
             Button("Settings…") {
-                self.open(tab: .general)
+                SettingsTabRouter.open(.general, using: self.openSettings)
             }
             .keyboardShortcut(",", modifiers: [.command])
             Button("About Trimmy") {
-                self.open(tab: .about)
+                SettingsTabRouter.open(.about, using: self.openSettings)
             }
             if self.updater.isAvailable, self.updateStatus.isUpdateReady {
                 Button("Update ready, restart now?") { self.updater.checkForUpdates(nil) }
@@ -52,31 +52,8 @@ struct MenuContentView: View {
         .padding(.horizontal, 10)
     }
 
-    private func handlePasteTrimmed() {
-        _ = self.monitor.pasteTrimmed()
-    }
-
-    private func handlePasteOriginal() {
-        _ = self.monitor.pasteOriginal()
-    }
-
-    private func handlePasteReformattedMarkdown() {
-        _ = self.monitor.pasteReformattedMarkdown()
-    }
-
-    private func handlePasteStrippingURLQueryParams() {
-        _ = self.monitor.pasteStrippingURLQueryParams()
-    }
-
     private var targetAppLabel: String {
         ClipboardMonitor.ellipsize(self.monitor.frontmostAppName, limit: 30)
-    }
-
-    private func open(tab: SettingsTab) {
-        SettingsTabRouter.request(tab)
-        NSApp.activate(ignoringOtherApps: true)
-        self.openSettings()
-        NotificationCenter.default.post(name: .trimmySelectSettingsTab, object: tab)
     }
 }
 
@@ -84,39 +61,25 @@ extension MenuContentView {
     private var pasteButtons: some View {
         VStack(alignment: .leading, spacing: 4) {
             Button("Paste Trimmed to \(self.targetAppLabel)\(self.trimmedStatsSuffix)") {
-                self.handlePasteTrimmed()
+                self.monitor.pasteTrimmed()
             }
             .applyKeyboardShortcut(self.pasteTrimmedKeyboardShortcut)
             Text(self.trimmedPreviewLine)
-                .font(.caption2).monospaced()
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .truncationMode(.middle)
-                .frame(maxWidth: 260, alignment: .leading)
+                .pastePreview()
 
-            if self.settings.showMarkdownReformatOption,
-               let markdownPreviewSource = self.markdownPreviewSource
-            {
+            if let markdownPreviewSource = self.monitor.markdownReformatPreviewSource() {
                 let markdownStatsSuffix = self.statsSuffix(for: markdownPreviewSource)
                 Button("Paste Reflowed Text to \(self.targetAppLabel)\(markdownStatsSuffix)") {
-                    self.handlePasteReformattedMarkdown()
+                    self.monitor.pasteReformattedMarkdown()
                 }
                 Text(self.previewLine(for: markdownPreviewSource))
-                    .font(.caption2).monospaced()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: 260, alignment: .leading)
+                    .pastePreview()
             }
 
-            if self.settings.showURLQueryParamStripOption,
-               let strippedURLPreviewSource = self.strippedURLPreviewSource
-            {
+            if let strippedURLPreviewSource = self.monitor.urlQueryParamStripPreviewSource() {
                 let strippedStatsSuffix = self.statsSuffix(for: strippedURLPreviewSource)
                 Button("Paste without Query Params to \(self.targetAppLabel)\(strippedStatsSuffix)") {
-                    self.handlePasteStrippingURLQueryParams()
+                    self.monitor.pasteStrippingURLQueryParams()
                 }
                 Text(self.previewLine(for: strippedURLPreviewSource))
                     .font(.caption2).monospaced()
@@ -127,16 +90,11 @@ extension MenuContentView {
             }
 
             Button("Paste Original to \(self.targetAppLabel)\(self.originalStatsSuffix)") {
-                self.handlePasteOriginal()
+                self.monitor.pasteOriginal()
             }
             .applyKeyboardShortcut(self.pasteOriginalKeyboardShortcut)
             Text(self.monitor.struckOriginalPreview())
-                .font(.caption2).monospaced()
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .truncationMode(.middle)
-                .frame(maxWidth: 260, alignment: .leading)
+                .pastePreview()
         }
     }
 
@@ -169,20 +127,21 @@ extension MenuContentView {
         return PreviewMetrics.prettyBadge(count: text.count)
     }
 
-    private var markdownPreviewSource: String? {
-        self.monitor.markdownReformatPreviewSource()
-    }
-
-    private var strippedURLPreviewSource: String? {
-        self.monitor.urlQueryParamStripPreviewSource()
-    }
-
     private func previewLine(for text: String) -> String {
         ClipboardMonitor.ellipsize(PreviewMetrics.displayString(text), limit: MenuPreview.limit)
     }
 }
 
 extension View {
+    fileprivate func pastePreview() -> some View {
+        self.font(.caption2).monospaced()
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .truncationMode(.middle)
+            .frame(maxWidth: 260, alignment: .leading)
+    }
+
     @ViewBuilder
     fileprivate func applyKeyboardShortcut(_ shortcut: KeyboardShortcut?) -> some View {
         if let shortcut {

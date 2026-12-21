@@ -14,131 +14,49 @@ extension TextCleaner {
         guard text.range(of: self.boxDrawingCharacterClass, options: .regularExpression) != nil else {
             return nil
         }
-        var result = text
-
-        if result.contains("│ │") {
-            result = result.replacingOccurrences(of: "│ │", with: " ")
-        }
-
+        var result = text.replacingOccurrences(of: "│ │", with: " ")
         let lines = result.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         let nonEmptyLines = lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        if !nonEmptyLines.isEmpty {
-            let leadingPattern =
-                #"^\s*\#(boxDrawingCharacterClass)+ ?"#
-            let trailingPattern =
-                #" ?\#(boxDrawingCharacterClass)+\s*$"#
-            let majorityThreshold = nonEmptyLines.count / 2 + 1
-
-            let leadingMatches = nonEmptyLines.count(where: {
-                $0.range(of: leadingPattern, options: .regularExpression) != nil
-            })
-            let trailingMatches = nonEmptyLines.count(where: {
-                $0.range(of: trailingPattern, options: .regularExpression) != nil
-            })
-
-            let stripLeading = leadingMatches >= majorityThreshold
-            let stripTrailing = trailingMatches >= majorityThreshold
-
-            if stripLeading || stripTrailing {
-                var rebuilt: [String] = []
-                rebuilt.reserveCapacity(lines.count)
-
-                for line in lines {
-                    var lineStr = String(line)
-                    if stripLeading {
-                        lineStr = lineStr.replacingOccurrences(
-                            of: leadingPattern,
-                            with: "",
-                            options: .regularExpression)
-                    }
-                    if stripTrailing {
-                        lineStr = lineStr.replacingOccurrences(
-                            of: trailingPattern,
-                            with: "",
-                            options: .regularExpression)
-                    }
-                    rebuilt.append(lineStr)
+        let leading = #"^\s*\#(boxDrawingCharacterClass)+ ?"#
+        let trailing = #" ?\#(boxDrawingCharacterClass)+\s*$"#
+        let edges = [leading, trailing].filter { pattern in
+            nonEmptyLines.count { $0.range(of: pattern, options: .regularExpression) != nil } > nonEmptyLines.count / 2
+        }
+        if !edges.isEmpty {
+            result = lines.map { line in
+                edges.reduce(String(line)) { value, pattern in
+                    value.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
                 }
-
-                result = rebuilt.joined(separator: "\n")
-            }
+            }.joined(separator: "\n")
         }
 
-        // Horizontal whitespace includes NBSP, and excludes line breaks.
-        let boxAfterPipePattern = #"\|[\t\p{Zs}]*\#(boxDrawingCharacterClass)+[\t\p{Zs}]*"#
-        result = result.replacingOccurrences(
-            of: boxAfterPipePattern,
-            with: "| ",
-            options: .regularExpression)
+        // Horizontal whitespace includes NBSP but never a line break.
+        let gutter = #"[\t\p{Zs}]*\#(self.boxDrawingCharacterClass)+[\t\p{Zs}]*"#
+        result = result.replacingOccurrences(of: #"\|"# + gutter, with: "| ", options: .regularExpression)
 
-        // Join a wrapped URL path (`releases/ │ download`). A colon joins only for
-        // `mailto:` or `user@host:`, not for a label such as `Note:`.
-        let boxPathJoinPattern = #"(/)[\t\p{Zs}]*\#(boxDrawingCharacterClass)+[\t\p{Zs}]*([A-Za-z0-9])"#
-        result = result.replacingOccurrences(
-            of: boxPathJoinPattern,
-            with: "$1$2",
-            options: .regularExpression)
-        let boxMailtoJoinPattern = #"(mailto:)[\t\p{Zs}]*\#(boxDrawingCharacterClass)+[\t\p{Zs}]*([A-Za-z0-9])"#
-        result = result.replacingOccurrences(
-            of: boxMailtoJoinPattern,
-            with: "$1$2",
-            options: .regularExpression)
-        let boxRemoteJoinPattern = #"(@[A-Za-z0-9.-]+:)[\t\p{Zs}]*"#
-            + self.boxDrawingCharacterClass + #"+[\t\p{Zs}]*([A-Za-z0-9])"#
-        result = result.replacingOccurrences(
-            of: boxRemoteJoinPattern,
-            with: "$1$2",
-            options: .regularExpression)
-        // Dotted hosts join in any case. Lowercase and all-caps hosts join
-        // without a dot. Title case such as `Note:` stays spaced.
-        // `git@[2001:db8::1]:repo` joins at the colon after the bracket.
-        let boxDottedHostJoinPattern = [
-            #"(?<![A-Za-z0-9])([A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9.-]*:)[\t\p{Zs}]*"#,
-            boxDrawingCharacterClass,
-            #"+[\t\p{Zs}]*([A-Za-z0-9._~/-]+)"#,
-        ].joined()
-        let boxPlainHostJoinPattern = [
-            #"(?<![A-Za-z0-9])([a-z0-9][a-z0-9-]*:)[\t\p{Zs}]*"#,
-            boxDrawingCharacterClass,
-            #"+[\t\p{Zs}]*([A-Za-z0-9._~/-]+)"#,
-        ].joined()
-        let boxUpperHostJoinPattern = [
-            #"(?<![A-Za-z0-9])([A-Z][A-Z0-9-]+:)[\t\p{Zs}]*"#,
-            boxDrawingCharacterClass,
-            #"+[\t\p{Zs}]*([A-Za-z0-9._~/-]+)"#,
-        ].joined()
-        let boxIPv6JoinPattern = [
-            #"(\[[0-9A-Fa-f:]+\]:)[\t\p{Zs}]*"#,
-            boxDrawingCharacterClass,
-            #"+[\t\p{Zs}]*([A-Za-z0-9._~/-]+)"#,
-        ].joined()
-        let boxCommandRemoteJoinPattern = #"\b((?:git[ \t]+clone|scp|rsync)[ \t]+(?:\S+[ \t]+)*"#
-            + #"[A-Za-z0-9][A-Za-z0-9.-]*:)[\t\p{Zs}]*"#
-            + self.boxDrawingCharacterClass + #"+[\t\p{Zs}]*([A-Za-z0-9._~/-]+)"#
+        // Preserve the order of joins when a path has more than one gutter.
+        let nextCharacter = gutter + #"([A-Za-z0-9])"#
+        let remotePath = gutter + #"([A-Za-z0-9._~/-]+)"#
+        let remoteCommand = #"\b((?:git[ \t]+clone|scp|rsync)[ \t]+(?:\S+[ \t]+)*[A-Za-z0-9][A-Za-z0-9.-]*:)"#
         for pattern in [
-            boxCommandRemoteJoinPattern,
-            boxDottedHostJoinPattern,
-            boxPlainHostJoinPattern,
-            boxUpperHostJoinPattern,
-            boxIPv6JoinPattern,
+            #"(/)"# + nextCharacter,
+            #"(mailto:)"# + nextCharacter,
+            #"(@[A-Za-z0-9.-]+:)"# + nextCharacter,
+            remoteCommand + remotePath,
+            // A title-case label like "Note:" stays spaced unless a command identifies it as a host.
+            #"(?<![A-Za-z0-9])([A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9.-]*:)"# + remotePath,
+            #"(?<![A-Za-z0-9])([a-z0-9][a-z0-9-]*:)"# + remotePath,
+            #"(?<![A-Za-z0-9])([A-Z][A-Z0-9-]+:)"# + remotePath,
+            #"(\[[0-9A-Fa-f:]+\]:)"# + remotePath,
         ] {
-            result = result.replacingOccurrences(
-                of: pattern,
-                with: "$1$2",
-                options: .regularExpression)
+            result = result.replacingOccurrences(of: pattern, with: "$1$2", options: .regularExpression)
         }
 
-        let boxMidTokenPattern = #"(\S)[\t\p{Zs}]*\#(boxDrawingCharacterClass)+[\t\p{Zs}]*(\S)"#
         result = result.replacingOccurrences(
-            of: boxMidTokenPattern,
+            of: #"(\S)"# + gutter + #"(\S)"#,
             with: "$1 $2",
             options: .regularExpression)
-
-        result = result.replacingOccurrences(
-            of: #"[\t\p{Zs}]*\#(self.boxDrawingCharacterClass)+[\t\p{Zs}]*"#,
-            with: " ",
-            options: .regularExpression)
-
+        result = result.replacingOccurrences(of: gutter, with: " ", options: .regularExpression)
         let collapsed = result.replacingOccurrences(
             of: #" {2,}"#,
             with: " ",
@@ -176,7 +94,6 @@ extension TextCleaner {
 
         let firstNonEmpty = nonEmptyLines[0].trimmingCharacters(in: .whitespaces)
 
-        // A. Full decoration: first line starts with ❯, a horizontal rule line follows
         if firstNonEmpty.hasPrefix("\u{276F}") {
             let ruleIndex = lines.firstIndex { line in
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -184,7 +101,6 @@ extension TextCleaner {
                 return dashes.count >= 10
             }
             if let ruleIndex {
-                // Take content after the rule, flatten
                 let contentLines = lines[(ruleIndex + 1)...]
                 let content = contentLines.map { String($0) }
                 let nonEmptyContent = content.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -192,26 +108,23 @@ extension TextCleaner {
                 let result = self.flattenWrappedLines(nonEmptyContent)
                 return result == text ? nil : result
             }
-            // B. ❯ prefix only: first line starts with ❯, no rule
             let stripped = firstNonEmpty.drop { $0 == "\u{276F}" || $0.isWhitespace }
             if nonEmptyLines.count == 1 {
                 let result = String(stripped)
                 return result == text ? nil : result
             }
-            // Multi-line with ❯ prefix, no rule → strip ❯ from first line, flatten all
             var allLines = nonEmptyLines.map { String($0) }
             allLines[0] = String(stripped)
             let result = self.flattenWrappedLines(allLines)
             return result == text ? nil : result
         }
 
-        // C. Slash command: /commit or /skill:name, not a filesystem directory such as /etc or /Users.
         if nonEmptyLines.count >= 2, Self.isClaudeSlashCommand(firstNonEmpty) {
             let result = self.flattenWrappedLines(nonEmptyLines.map { String($0) })
             return result == text ? nil : result
         }
 
-        // E. Outer-quoted slash command: terminal wraps the command in quotes and escapes inner quotes
+        // Terminals may quote a slash command and escape its inner quotes.
         //    e.g. "/ralph-loop:ralph-loop \"args here\"" → /ralph-loop:ralph-loop "args here"
         let trimmedText = workingText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedText.hasPrefix("\"/"), trimmedText.hasSuffix("\""), trimmedText.contains("\\\"") {

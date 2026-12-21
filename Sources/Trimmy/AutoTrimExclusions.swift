@@ -52,7 +52,7 @@ enum AutoTrimExclusionMatcher {
         text
             .split { $0.isNewline || $0 == "," }
             .compactMap { rawToken in
-                let withoutComment = rawToken.split(separator: "#", maxSplits: 1).first ?? ""
+                let withoutComment = rawToken.prefix { $0 != "#" }
                 let token = withoutComment.trimmingCharacters(in: .whitespacesAndNewlines)
                 return token.isEmpty ? nil : token
             }

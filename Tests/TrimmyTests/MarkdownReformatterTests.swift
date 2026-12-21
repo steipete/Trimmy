@@ -99,7 +99,7 @@ struct MarkdownReformatterTests {
         - Two
         """
 
-        #expect(MarkdownReformatter.isLikelyMarkdown(input))
+        #expect(MarkdownReformatter.isLikelyReflowable(input))
     }
 
     @Test
@@ -109,7 +109,7 @@ struct MarkdownReformatterTests {
         with no markdown markers.
         """
 
-        #expect(!MarkdownReformatter.isLikelyMarkdown(input))
+        #expect(!MarkdownReformatter.isLikelyReflowable(input))
     }
 
     @Test
@@ -124,7 +124,6 @@ struct MarkdownReformatterTests {
         carry the revelation.
         """
 
-        #expect(!MarkdownReformatter.isLikelyMarkdown(input))
         #expect(MarkdownReformatter.isLikelyReflowable(input))
         let expected = [
             "The operative danger is the gradient between the source's coherence and the receiver's capacity. "
