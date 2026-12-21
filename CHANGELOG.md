@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.11.8 — Unreleased
+## 0.12.0 — 2026-12-21
+
+**Highlights:** Copy omp prompts without the `╰─` marker and keep prose intact. Sparkle 2.11.0 adds a security check that requires user interaction to open links in release notes.
 
 - Claude Code prompts: also strip the omp editor prompt `╰─` from copied terminal text, including an empty prompt line, while keeping box borders such as `╰────╯` and nested tree branches. Thanks @gustavosmendes (#79).
 - Command detection: preserve prose beginning with `github`, `pipeline`, or `pythonic`, while retaining exact commands, Python installer aliases, `gitk`, and numeric `pip`/`python` versions. Thanks @SebTardif (#78).
 - URL cleanup: prefer the longest matching custom domain and combine duplicate rules for that domain, so parent-domain ordering cannot discard a more specific link's identity parameters. Thanks @SebTardif (#75).
 - Clipboard: stop attributing later copies to a stale Cmd-C after switching apps, while preserving the short first-poll grace period for immediate app switches. Thanks @SebTardif (#73).
-- Update Sparkle to 2.11.0, the Linux CLI build to Swift 6.4.4, and SwiftFormat to 0.64.8.
 - Auto-Trim: ignore exclusions that start with `#`, avoiding browser lookups when all site rules are commented out.
+- Update Sparkle to 2.11.0, the Linux CLI build to Swift 6.4.4, and SwiftFormat to 0.64.8.
 
 ## 0.11.7 — 2026-11-15
 
