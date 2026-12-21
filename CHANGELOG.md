@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.12.1 — Unreleased
+
 ## 0.12.0 — 2026-12-21
 
 **Highlights:** Copy omp prompts without the `╰─` marker and keep prose intact. Sparkle 2.11.0 adds a security check that requires user interaction to open links in release notes.
