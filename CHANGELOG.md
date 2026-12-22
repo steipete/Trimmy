@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.12.1 — Unreleased
+## 0.12.1 — 2026-12-22
+
+**Highlights:** Paste Original keeps the text you first copied, even after you reflow it or remove URL parameters. The CLI leaves CRLF and CR line endings unchanged.
 
 - Paste Original: keep the text copied before automatic cleanup when you use Paste Reflowed Text or Paste without Query Params.
 - CLI: preserve existing CRLF and CR line endings in text output so unchanged Windows files no longer gain an extra blank line.
