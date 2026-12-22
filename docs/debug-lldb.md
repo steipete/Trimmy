@@ -19,9 +19,9 @@ Clipboard logs report pasteboard change counts, source-app context, selected sen
 Use focused Swift Testing suites for reproducible inputs:
 
 ```sh
-swift test --build-system native --filter TextCleanerTests
-swift test --build-system native --filter ClipboardMonitorTests
-swift test --build-system native --filter MarkdownReformatterTests
+swift test --filter TextCleanerTests
+swift test --filter ClipboardMonitorTests
+swift test --filter MarkdownReformatterTests
 ```
 
 For breakpoints, open `Package.swift` in Xcode and debug the relevant test. The transformation boundary is `TextCleaner.transform`; app-specific reflow and sensitivity selection live in `ClipboardMonitor.transform`. Manual paste actions enter `pasteTrimmed`, `pasteOriginal`, `pasteReformattedMarkdown`, or `pasteStrippingURLQueryParams` before `performPaste`.

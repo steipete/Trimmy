@@ -48,7 +48,7 @@ spctl -a -t exec -vv "$APP_BUNDLE"
 xcrun stapler validate "$APP_BUNDLE"
 
 echo "Packaging dSYM"
-DSYM_PATH=".build/arm64-apple-macosx/release/Trimmy.dSYM"
+DSYM_PATH="$(swift build -c release --arch arm64 --show-bin-path)/Trimmy.dSYM"
 if [[ ! -d "$DSYM_PATH" ]]; then
   echo "Missing dSYM at $DSYM_PATH" >&2
   exit 1

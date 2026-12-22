@@ -2,6 +2,10 @@
 
 ## 0.12.1 — Unreleased
 
+- Paste Original: keep the text copied before automatic cleanup when you use Paste Reflowed Text or Paste without Query Params.
+- CLI: preserve existing CRLF and CR line endings in text output so unchanged Windows files no longer gain an extra blank line.
+- Website: keep the Homebrew command and Copy button visible on narrow screens and report failed clipboard copies.
+
 ## 0.12.0 — 2026-12-21
 
 **Highlights:** Copy omp prompts without the `╰─` marker and keep prose intact. Sparkle 2.11.0 adds a security check that requires user interaction to open links in release notes.

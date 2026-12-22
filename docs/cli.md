@@ -14,10 +14,10 @@ read_when:
 Run the CLI from a checkout with Swift 6.3 or later.
 
 ```sh
-printf '%s\n' 'echo hello \' '  world' | swift run --build-system native TrimmyCLI --trim - --force --json
+printf '%s\n' 'echo hello \' '  world' | swift run TrimmyCLI --trim - --force --json
 ```
 
-The JSON reports `echo hello world` as the trimmed command. To read a file, use `swift run --build-system native TrimmyCLI --trim notes.txt`.
+The JSON reports `echo hello world` as the trimmed command. To read a file, use `swift run TrimmyCLI --trim notes.txt`.
 
 On macOS, **Settings → Advanced → Install CLI** links the packaged helper to `/usr/local/bin/trimmy` and `/opt/homebrew/bin/trimmy`. After authorization, use `trimmy --help`.
 
@@ -39,6 +39,6 @@ On macOS, **Settings → Advanced → Install CLI** links the packaged helper to
 - `2`: the cleaner did not change the text
 - `3`: JSON encoding error
 
-Text mode adds a final newline only when the trimmed text does not already end with one. That newline alone does not count as a change. JSON uses the same exit codes.
+Text mode preserves an existing line ending, including LF, CRLF and CR. It adds a final LF only when the result has no trailing newline. That added newline does not count as a change. JSON uses the same exit codes.
 
 Read failures identify the input file or stdin and report the underlying error. Input must be valid UTF-8; invalid bytes are a read error, while an empty stdin stream reports that no input was provided.

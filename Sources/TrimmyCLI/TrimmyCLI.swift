@@ -77,7 +77,7 @@ struct TrimmyCLI {
     /// Text mode ends with one newline. A result that already ends with one is not given another.
     /// Adding that newline does not count as a trim. Exit status stays with `transformed`.
     static func textOutput(for trimmed: String) -> String {
-        trimmed.hasSuffix("\n") ? trimmed : trimmed + "\n"
+        trimmed.last?.isNewline == true ? trimmed : trimmed + "\n"
     }
 
     static func readInput(
