@@ -2,6 +2,21 @@
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <item>
+      <title>0.12.1</title>
+      <pubDate>Tue, 22 Dec 2026 21:36:07 +0000</pubDate>
+      <sparkle:version>42</sparkle:version>
+      <sparkle:shortVersionString>0.12.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;pre&gt;**Highlights:** Paste Original keeps the text you first copied, even after you reflow it or remove URL parameters. The CLI leaves CRLF and CR line endings unchanged.
+
+- Paste Original: keep the text copied before automatic cleanup when you use Paste Reflowed Text or Paste without Query Params.
+- CLI: preserve existing CRLF and CR line endings in text output so unchanged Windows files no longer gain an extra blank line.
+- Website: keep the Homebrew command and Copy button visible on narrow screens and report failed clipboard copies.
+&lt;/pre&gt;</description>
+      <enclosure url="https://github.com/steipete/Trimmy/releases/download/v0.12.1/Trimmy-0.12.1.zip" length="2783745" type="application/octet-stream" sparkle:edSignature="bPWOB+HS3Ynx0wwdrbn0mksXVg7lyeFgU2CqktYL5UxJeNVOcEelUiyE0poOe0E2XmhtrOr1123A12hIV3EhBg==" />
+    </item>
+    <item>
       <title>0.12.0</title>
       <pubDate>Mon, 21 Dec 2026 18:11:08 +0000</pubDate>
       <sparkle:version>41</sparkle:version>
