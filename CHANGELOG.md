@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.12.2 — Unreleased
+
 ## 0.12.1 — 2026-12-22
 
 **Highlights:** Paste Original keeps the text you first copied, even after you reflow it or remove URL parameters. The CLI leaves CRLF and CR line endings unchanged.
