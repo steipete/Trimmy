@@ -604,7 +604,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   :root { --gutter-x: 32px; }
   .hero { padding-top: 24px; }
   .hero-foot {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 22px;
   }
   .hero-note {
@@ -634,6 +634,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .man::before { font-size: 9px; }
   .brew { width: 100%; margin-left: 0; }
   .brew-command { display: flex; margin-top: 6px; }
+  .brew code { white-space: normal; overflow-wrap: anywhere; }
 }
 
 @media (prefers-reduced-motion: reduce) {

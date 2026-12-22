@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Serve the checkout on localhost and open /Scripts/tests/website.html. -->
+<meta charset="utf-8">
+<title>Trimmy mobile install test</title>
+<p id="result">Testing…</p>
+<iframe width="320" height="820" title="Trimmy on a narrow phone"></iframe>
+<script type="module">
+  const frame = document.querySelector("iframe");
+  const result = document.querySelector("#result");
+  const loaded = new Promise(resolve => frame.onload = resolve);
+  frame.src = "../../docs/index.html";
+  await loaded;
+  try {
+    const page = frame.contentDocument;
+    await page.fonts.ready;
+    const button = page.querySelector(".copy-brew");
+    const check = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    const checkWidth = () => {
+      const root = page.documentElement;
+      check(root.scrollWidth <= root.clientWidth, "Page overflows");
+      check(button.getBoundingClientRect().right <= root.clientWidth, "Copy button clipped");
+    };
+    checkWidth();
+    const navigator = frame.contentWindow.navigator;
+    let copied;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: { writeText: async text => { copied = text; } }
+    });
+    button.click();
+    await new Promise(requestAnimationFrame);
+    check(copied === "brew install --cask steipete/tap/trimmy", "Wrong install command");
+    check(button.textContent === "Copied", "Missing confirmation");
+    checkWidth();
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    page.execCommand = () => false;
+    button.click();
+    check(button.textContent === "Error", "Failed copy reported success");
+    check(!page.querySelector("textarea"), "Temporary selection left behind");
+    result.textContent = "PASS";
+  } catch (error) {
+    result.textContent = "FAIL: " + error.message;
+    throw error;
+  }
+</script>

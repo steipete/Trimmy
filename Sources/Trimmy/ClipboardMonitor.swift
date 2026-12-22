@@ -271,7 +271,10 @@ extension ClipboardMonitor {
     }
 
     private func pastePreservingOriginal(_ original: String, text: String) -> Bool {
-        self.lastOriginalText = original
+        // The current pasteboard may already contain an automatic cleanup of this copy.
+        if self.lastOriginalText == nil {
+            self.lastOriginalText = original
+        }
         self.lastTrimmedText = nil
         self.updateSummary(with: text)
         self.performPaste(with: text)

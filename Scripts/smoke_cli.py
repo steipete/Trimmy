@@ -6,13 +6,22 @@ import sys
 import tempfile
 
 binary = sys.argv[1]
+if sys.platform == 'linux':
+    # A runner with Swift installed could otherwise mask a non-portable release binary.
+    dynamic = subprocess.check_output(['readelf', '-d', binary], text=True, env={**os.environ, 'LC_ALL': 'C'})
+    for entry in dynamic.splitlines():
+        if '(NEEDED)' in entry:
+            assert 'libswift' not in entry and 'libFoundation' not in entry, entry
+
 for original, expected, code in [
-    ('hello', 'hello\n', 2),
-    ('hello\n', 'hello\n', 2),
-    ('hello\n\n', 'hello\n\n', 2),
-    ('echo hi\nls -la', 'echo hi ls -la\n', 0),
+    (b'hello', b'hello\n', 2),
+    (b'hello\n', b'hello\n', 2),
+    (b'hello\n\n', b'hello\n\n', 2),
+    (b'hello\r\n', b'hello\r\n', 2),
+    (b'hello\r', b'hello\r', 2),
+    (b'echo hi\nls -la', b'echo hi ls -la\n', 0),
 ]:
-    completed = subprocess.run([binary], input=original, text=True, capture_output=True)
+    completed = subprocess.run([binary], input=original, capture_output=True)
     assert completed.returncode == code, (original, completed.returncode, completed.stderr)
     assert completed.stdout == expected, (original, completed.stdout, expected)
     print(f'PASS text output: {original!r} -> {completed.stdout!r}, exit {code}')

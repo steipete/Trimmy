@@ -65,7 +65,7 @@ Command-name prefixes in prose, such as `javascript`, `NodeJS`, `github`, `pipel
 
 ## Paste actions and permissions
 
-**Paste Trimmed** and **Paste Original** can be assigned global shortcuts. Clearing a shortcut keeps it unset after restarting Trimmy. Their menu previews name the target app and show what trimming removed before sending a paste keystroke. Manual pastes use the latest copy and temporarily replace the clipboard, then restore every available item and format unless another app has copied something newer.
+**Paste Trimmed** and **Paste Original** can be assigned global shortcuts. Clearing a shortcut keeps it unset after restarting Trimmy. Their menu previews name the target app and show what trimming removed before sending a paste keystroke. Manual pastes use the latest copy and temporarily replace the clipboard, then restore every available item and format unless another app has copied something newer. **Paste Original** still gives you the text from before automatic cleanup, even after you reflow it or strip URL parameters.
 
 These paste actions need macOS Accessibility permission. Use **Grant Accessibility** in the menu or Settings to request access. You can also open **System Settings → Privacy & Security → Accessibility**. Automatic clipboard rewriting still works without simulated paste access. If **Start at Login** cannot be changed, Settings shows the failure and recovery steps and restores the previous toggle. A failure at launch preserves your saved choice so it can be retried.
 
@@ -86,7 +86,7 @@ Box-drawing gutters such as `│` and `┃` can also be removed from copied term
 `TrimmyCLI` uses the same trimming engine without the menu-bar app. Run it from the source checkout:
 
 ```sh
-printf '%s\n' 'echo hello \' '  world' | swift run --build-system native TrimmyCLI --trim --force
+printf '%s\n' 'echo hello \' '  world' | swift run TrimmyCLI --trim --force
 ```
 
 The result is `echo hello world`. The packaged app can install `trimmy` from **Settings → Advanced**, and Linux binaries are attached to [GitHub Releases](https://github.com/steipete/Trimmy/releases/latest).
@@ -108,15 +108,15 @@ Trimmy requires Swift 6.3 and macOS 15 or later. Install a Swift 6.3 toolchain i
 
 `TrimmyCore` owns the shared text-cleaning pipeline. Its tests and the CLI tests run on macOS and Linux; `TrimmyTests` covers the macOS clipboard and UI integration. SwiftPM includes app dependencies only on macOS.
 
-Open `Package.swift` in Xcode, or use the commands below. The build scripts select SwiftPM’s native backend to retain static Linux linking and the package layout on Swift 6.4. Debug packaging reuses the current SwiftPM build and signs a fresh app bundle; release packaging starts with a clean build.
+Open `Package.swift` in Xcode, or use the commands below. Packaging uses `swift build --show-bin-path` to find the executables, frameworks, resources and debug symbols with SwiftPM’s default build system. Debug packaging reuses the current build and signs a fresh app bundle. Release packaging starts with a clean build.
 
 macOS CI and release builds use the default Xcode 27 toolchain on the Apple silicon `xcode-27` runner, retaining the macOS 15 deployment target. Linux CI covers Swift 6.3 and 6.4.4. Lint uses SwiftFormat 0.64.8 and SwiftLint 0.65.1; `Scripts/install_lint_tools.sh <directory>` installs checksum-verified macOS lint binaries into a chosen directory.
 
 `Scripts/install_swift_ci.sh` installs exact official Swift releases in CI. It requires the macOS package's signer to be Swift Open Source (`V9AUD2URP3`) and verifies Linux archives against the pinned public Swift release key (`52BB7E3DE28A71BE22EC05FFEF80A866B47A981F`, from [Swift's published keys](https://www.swift.org/keys/all-keys.asc)). Review the signing identity when updating toolchains to a release signed by a different key.
 
 ```sh
-swift build --build-system native
-swift test --build-system native
+swift build
+swift test
 pnpm check
 ./Scripts/package_app.sh debug
 ```

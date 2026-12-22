@@ -64,6 +64,52 @@ struct ClipboardOwnershipTests {
     }
 
     @Test
+    func `stripping a repaired URL keeps the copied line breaks for paste original`() {
+        let board = makeTestPasteboard()
+        let settings = self.settings()
+        settings.autoTrimEnabled = true
+        settings.showURLQueryParamStripOption = true
+        var pasted: String?
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: board,
+            pasteAction: { pasted = board.string(forType: .string) },
+            accessibilityPermission: StubAccessibilityPermission(),
+            restoreScheduler: { $0() })
+        let original = "https://example.com/docs?\nsource=test"
+        self.copy(original, to: board)
+        #expect(monitor.trimClipboardIfNeeded())
+        #expect(monitor.pasteStrippingURLQueryParams())
+        #expect(pasted == "https://example.com/docs")
+        #expect(board.string(forType: .string) == "https://example.com/docs?source=test")
+        #expect(monitor.pasteOriginal())
+        #expect(pasted == original)
+    }
+
+    @Test
+    func `reflowing cleaned prose keeps the original gutters for paste original`() {
+        let board = makeTestPasteboard()
+        let settings = self.settings()
+        settings.autoTrimEnabled = true
+        settings.showMarkdownReformatOption = true
+        settings.removeBoxDrawing = true
+        var pasted: String?
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: board,
+            pasteAction: { pasted = board.string(forType: .string) },
+            accessibilityPermission: StubAccessibilityPermission(),
+            restoreScheduler: { $0() })
+        let original = "│ This sentence wraps at the right edge of the terminal\n│ and continues here."
+        self.copy(original, to: board)
+        #expect(monitor.trimClipboardIfNeeded())
+        #expect(monitor.pasteReformattedMarkdown())
+        #expect(pasted == "This sentence wraps at the right edge of the terminal and continues here.")
+        #expect(monitor.pasteOriginal())
+        #expect(pasted == original)
+    }
+
+    @Test
     func `nontext copy invalidates the cached original`() {
         let board = makeTestPasteboard()
         var didPaste = false

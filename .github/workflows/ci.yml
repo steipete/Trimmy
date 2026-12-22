@@ -42,9 +42,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Swift tests
-        run: swift test --build-system native --parallel
+        run: swift test --parallel
       - name: Release app build
-        run: swift build --build-system native -c release --product Trimmy
+        run: swift build -c release --product Trimmy
 
   build-linux-cli:
     name: Linux Swift ${{ matrix.swift }}
@@ -61,10 +61,10 @@ jobs:
       - name: Install Swift ${{ matrix.swift }}
         run: ./Scripts/install_swift_ci.sh '${{ matrix.swift }}'
       - name: Portable core and CLI tests
-        run: swift test --build-system native --parallel
+        run: swift test --parallel
       - name: Build release CLI with static Swift standard library
-        run: swift build --build-system native -c release --product TrimmyCLI --static-swift-stdlib
+        run: swift build -c release --product TrimmyCLI --static-swift-stdlib
       - name: Smoke test release CLI
         run: |
-          BIN_DIR="$(swift build --build-system native -c release --product TrimmyCLI --static-swift-stdlib --show-bin-path)"
+          BIN_DIR="$(swift build -c release --product TrimmyCLI --static-swift-stdlib --show-bin-path)"
           python3 Scripts/smoke_cli.py "$BIN_DIR/TrimmyCLI"

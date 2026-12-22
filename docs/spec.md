@@ -50,6 +50,6 @@ read_when:
 
 ## Build and run
 
-SwiftPM defines the app, portable core, CLI, and test targets. Open `Package.swift` in Xcode, or use `swift build --build-system native` and `swift test --build-system native` from the checkout. `Scripts/compile_and_run.sh` builds, tests, packages and launches the signed development app. `Scripts/package_app.sh [debug|release]` emits `Trimmy.app`; debug packaging is incremental and release packaging starts clean.
+SwiftPM defines the app, portable core, CLI, and test targets. Open `Package.swift` in Xcode, or use `swift build` and `swift test` from the checkout. `Scripts/compile_and_run.sh` builds, tests, packages and launches the signed development app. `Scripts/package_app.sh [debug|release]` emits `Trimmy.app`. Debug packaging is incremental and release packaging starts clean.
 
 The app runs as an accessory (`LSUIElement`) and uses `SMAppService` for its Start at Login preference. See [the release checklist](release.md) for authorized distribution work.
