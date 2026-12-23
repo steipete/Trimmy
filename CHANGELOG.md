@@ -2,6 +2,8 @@
 
 ## 0.12.2 — Unreleased
 
+- Update Sparkle to 2.11.1 for safer handling of macOS delta updates and signature data.
+
 ## 0.12.1 — 2026-12-22
 
 **Highlights:** Paste Original keeps the text you first copied, even after you reflow it or remove URL parameters. The CLI leaves CRLF and CR line endings unchanged.
