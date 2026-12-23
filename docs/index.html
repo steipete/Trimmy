@@ -252,8 +252,11 @@
                                  [--force] [--json]
 
 <span class="man-h">EXAMPLES</span>
-       <span class="prompt">$</span> pbpaste | swift run TrimmyCLI --trim - --force
-       <span class="prompt">$</span> swift run TrimmyCLI --trim ~/snippet.sh --json
+       <span class="prompt">$</span> pbpaste | trimmy --trim - --force
+       <span class="prompt">$</span> trimmy --trim ~/snippet.sh --json
+
+<span class="man-h">INSTALL</span>
+       Settings → Advanced → Install CLI
 
 <span class="man-h">EXIT</span>     0 trimmed   1 no input / error
             2 not trimmed   3 json error

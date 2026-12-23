@@ -11,15 +11,15 @@ read_when:
 
 ## Usage
 
-Run the CLI from a checkout with Swift 6.3 or later.
+On macOS, **Settings → Advanced → Install CLI** links the packaged helper to `/usr/local/bin/trimmy` and `/opt/homebrew/bin/trimmy` after authorization.
 
 ```sh
-printf '%s\n' 'echo hello \' '  world' | swift run TrimmyCLI --trim - --force --json
+printf '%s\n' 'echo hello \' '  world' | trimmy --trim - --force --json
 ```
 
-The JSON reports `echo hello world` as the trimmed command. To read a file, use `swift run TrimmyCLI --trim notes.txt`.
+The JSON reports `echo hello world` as the trimmed command. To read a file, use `trimmy --trim notes.txt`.
 
-On macOS, **Settings → Advanced → Install CLI** links the packaged helper to `/usr/local/bin/trimmy` and `/opt/homebrew/bin/trimmy`. After authorization, use `trimmy --help`.
+From a checkout with Swift 6.3 or later, use `swift run TrimmyCLI` instead of `trimmy`.
 
 ## Options
 - `--trim <file>`: input file (use `-` or omit to read stdin)

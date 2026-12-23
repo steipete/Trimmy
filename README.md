@@ -83,13 +83,13 @@ Box-drawing gutters such as `│` and `┃` can also be removed from copied term
 
 ## Headless CLI
 
-`TrimmyCLI` uses the same trimming engine without the menu-bar app. Run it from the source checkout:
+The app includes `trimmy`, the same trimming engine for scripts. Install it from **Settings → Advanced → Install CLI**, then run:
 
 ```sh
-printf '%s\n' 'echo hello \' '  world' | swift run TrimmyCLI --trim --force
+printf '%s\n' 'echo hello \' '  world' | trimmy --trim --force
 ```
 
-The result is `echo hello world`. The packaged app can install `trimmy` from **Settings → Advanced**, and Linux binaries are attached to [GitHub Releases](https://github.com/steipete/Trimmy/releases/latest).
+The result is `echo hello world`. Linux binaries are attached to [GitHub Releases](https://github.com/steipete/Trimmy/releases/latest). From a source checkout, use `swift run TrimmyCLI` instead of `trimmy`.
 
 See the [CLI reference](docs/cli.md) for file input, JSON output, all options, and exit codes.
 
@@ -126,7 +126,7 @@ pnpm check
 - [trimmy.app](https://trimmy.app) is the project website.
 - [Alfred Trimmy](https://github.com/jimmystridh/alfred-trimmy) is a community Alfred workflow.
 - [CodexBar](https://codexbar.app) keeps Codex token windows visible in the menu bar.
-- [MCPorter](https://mcporter.dev) is a TypeScript toolkit and CLI for Model Context Protocol servers.
+- [MCPorter](https://mcporter.sh) is a TypeScript toolkit and CLI for Model Context Protocol servers.
 - [Oracle](https://github.com/steipete/oracle) is a multi-model prompt bundler and CLI.
 
 ## License
